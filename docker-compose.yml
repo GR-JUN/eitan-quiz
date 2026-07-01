@@ -1,0 +1,27 @@
+services:
+  eitan-quiz:
+    build: .
+    container_name: eitan-quiz
+    ports:
+      - "8300:8300"
+    volumes:
+      - eitan-quiz-data:/data
+    restart: unless-stopped
+    networks:
+      - eitan-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: eitan-quiz-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    networks:
+      - eitan-net
+    depends_on:
+      - eitan-quiz
+
+networks:
+  eitan-net:
+
+volumes:
+  eitan-quiz-data:

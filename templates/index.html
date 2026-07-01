@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f0f1a">
+<title>英語クエスト</title>
+<style>
+:root {
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --bg: #0f0f1a; --card: #1a1a2e; --card2: #16213e;
+  --gold: #f59e0b; --blue: #3b82f6; --green: #22c55e;
+  --red: #ef4444; --purple: #8b5cf6; --text: #e2e8f0; --sub: #94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text)}
+body{font-family:'Hiragino Kaku Gothic ProN','Meiryo',sans-serif;-webkit-font-smoothing:antialiased}
+
+.hdr{background:linear-gradient(90deg,#0d0d1a,#1a1a2e,#0d0d1a);padding:10px 14px 9px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2d3748;position:sticky;top:0;z-index:60}
+.hdr-title{font-size:1.1rem;font-weight:bold;color:var(--gold);letter-spacing:.05em}
+.hdr-lv{font-size:.78rem;color:var(--sub)}
+
+.screen{display:none;padding:12px 12px calc(80px + var(--safe-b));max-width:560px;margin:0 auto}
+.screen.active{display:block}
+#screen-quiz{padding-bottom:0}
+
+.card{background:var(--card);border-radius:14px;padding:15px;margin-bottom:11px;border:1px solid #2d3748}
+.card-title{font-size:.78rem;font-weight:bold;color:var(--sub);margin-bottom:11px;letter-spacing:.06em;text-transform:uppercase}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 18px;border:none;border-radius:12px;cursor:pointer;font-size:1rem;font-weight:bold;font-family:inherit;min-height:52px;width:100%;transition:transform .1s,opacity .15s;user-select:none}
+.btn:active{transform:scale(.96);opacity:.88}
+.btn-gold{background:linear-gradient(135deg,#f59e0b,#d97706);color:#1a1a2e}
+.btn-blue{background:linear-gradient(135deg,#3b82f6,#2563eb);color:white}
+.btn-ghost{background:#2d3748;color:var(--text)}
+.btn-sm{min-height:40px;padding:10px 14px;font-size:.9rem;width:auto}
+.btn-col{display:flex;flex-direction:column;gap:9px}
+
+/* Player */
+.player-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.player-btn{padding:11px 8px;border-radius:12px;border:2px solid #2d3748;background:var(--card2);cursor:pointer;font-family:inherit;color:var(--text);text-align:center;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:all .15s}
+.player-btn .pg{font-size:1.3rem}
+.player-btn .pn{font-size:.9rem;font-weight:bold}
+.player-btn .plv{font-size:.7rem;color:var(--gold);font-weight:bold}
+.player-btn .prt{font-size:.65rem;color:var(--sub)}
+.player-btn:active,.player-btn.active{border-color:var(--gold);background:#27243a}
+
+/* Password modal */
+.pw-overlay{display:none;position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.85);align-items:center;justify-content:center}
+.pw-overlay.show{display:flex}
+.pw-box{background:linear-gradient(160deg,#1a1a2e,#0d0d1a);border-radius:18px;padding:24px 20px;width:88%;max-width:320px;border:1px solid #374151}
+.pw-title{font-size:1.1rem;font-weight:bold;text-align:center;margin-bottom:16px;color:var(--gold)}
+.pw-err{font-size:.8rem;color:var(--red);text-align:center;min-height:1.2em;margin:6px 0}
+.new-row{display:flex;gap:8px}
+.input{flex:1;padding:13px;border:2px solid #2d3748;border-radius:11px;font-size:16px;background:var(--card2);color:var(--text);outline:none;font-family:inherit}
+.input:focus{border-color:var(--gold)}
+.gender-row{display:flex;gap:8px;margin-bottom:9px}
+.gender-btn{flex:1;padding:12px;border-radius:11px;border:2px solid #2d3748;background:var(--card2);cursor:pointer;font-family:inherit;color:var(--text);font-size:1rem}
+.gender-btn.active{border-color:var(--gold);background:#27243a}
+
+/* ===== CHARACTER DISPLAY ===== */
+.char-wrap{
+  background:linear-gradient(160deg,#0d0d1a 0%,#16213e 60%,#0d0d1a 100%);
+  border-radius:14px;padding:14px 12px 12px;margin-bottom:11px;
+  border:1px solid #2d3748;position:relative;overflow:hidden;
+}
+.char-wrap::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 30% 50%,var(--char-glow,#1d4ed820) 0%,transparent 60%);
+  pointer-events:none;transition:all 1s;
+}
+.char-layout{display:flex;gap:12px;align-items:flex-start}
+
+/* Hero SVG stage */
+.hero-stage{
+  width:150px;flex-shrink:0;border-radius:12px;
+  background:radial-gradient(ellipse at 50% 85%,#1e2a45 0%,#0a0a12 70%);
+  border:1px solid #2d3748;padding:6px;display:flex;align-items:flex-end;justify-content:center;
+  position:relative;overflow:hidden;min-height:210px;
+}
+.hero-stage svg{width:100%;height:auto;display:block;animation:hero-float 3.5s ease-in-out infinite}
+@keyframes hero-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* Equipment slot row */
+.slot-row{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:11px}
+.char-slot{
+  aspect-ratio:1;border-radius:10px;border:2px solid #2d3748;background:#0a0a12;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+}
+.char-slot:active{transform:scale(.9)}
+.char-slot .slot-lbl{position:absolute;bottom:1px;font-size:.46rem;color:#4b5563;line-height:1;pointer-events:none;font-weight:bold}
+.char-slot .slot-ph{font-size:.7rem;color:#2d3748}
+.char-slot .item-em{font-size:1.35rem;line-height:1;position:relative;z-index:1}
+
+/* Rarity glows */
+.char-slot.rarity-common    {border-color:#4b5563;box-shadow:0 0 8px #9ca3af30}
+.char-slot.rarity-uncommon  {border-color:#4ade80;box-shadow:0 0 12px #4ade8050}
+.char-slot.rarity-rare      {border-color:#60a5fa;box-shadow:0 0 14px #60a5fa70;background:#060d1f}
+.char-slot.rarity-epic      {border-color:#c084fc;box-shadow:0 0 16px #c084fc80;background:#0d0620}
+.char-slot.rarity-legendary {
+  border-color:#f59e0b;box-shadow:0 0 20px #f59e0baa,0 0 40px #f59e0b40;
+  background:#150c00;animation:legend-pulse 2s ease-in-out infinite;
+}
+@keyframes legend-pulse{
+  0%,100%{box-shadow:0 0 20px #f59e0baa,0 0 40px #f59e0b40}
+  50%    {box-shadow:0 0 30px #fbbf24cc,0 0 60px #f59e0b60}
+}
+
+/* Right panel */
+.char-info{flex:1;min-width:0}
+.ci-lv{font-size:1.8rem;font-weight:bold;line-height:1;text-shadow:0 0 20px currentColor}
+.ci-title{font-size:.9rem;font-weight:bold;margin-top:2px}
+.ci-hero-row{display:flex;gap:4px;font-size:1rem;margin-top:5px;flex-wrap:wrap}
+.ci-xp-bar{height:8px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;margin-top:8px;position:relative}
+.ci-xp-fill{height:100%;border-radius:999px;transition:width .6s cubic-bezier(.34,1.56,.64,1);position:relative}
+.ci-xp-fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:4px;background:rgba(255,255,255,.8);border-radius:999px;animation:xp-shine 1.5s ease-in-out infinite}
+@keyframes xp-shine{0%,100%{opacity:0}50%{opacity:1}}
+.ci-xp-row{display:flex;justify-content:space-between;margin-top:3px;font-size:.67rem;color:var(--sub)}
+.ci-items-txt{font-size:.68rem;color:var(--sub);margin-top:7px;line-height:1.8}
+
+/* Inventory */
+.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.inv-item{
+  border-radius:10px;border:2px solid #2d3748;background:#0a0a12;
+  display:flex;flex-direction:column;align-items:center;padding:0;
+  cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+}
+.inv-item.equipped{background:#12101e}
+.inv-item.rarity-common   {border-color:#4b5563}
+.inv-item.rarity-uncommon {border-color:#4ade80;box-shadow:0 0 8px #4ade8040}
+.inv-item.rarity-rare     {border-color:#60a5fa;box-shadow:0 0 10px #60a5fa50}
+.inv-item.rarity-epic     {border-color:#c084fc;box-shadow:0 0 12px #c084fc60}
+.inv-item.rarity-legendary{border-color:#f59e0b;box-shadow:0 0 14px #f59e0b70;animation:legend-pulse 2s ease-in-out infinite}
+.inv-item .ii-art{width:100%;aspect-ratio:1;padding:4px;background:radial-gradient(ellipse at 50% 65%,#131326,#04040a);display:flex;align-items:center;justify-content:center}
+.inv-item .ii-art svg{width:100%;height:100%;display:block}
+.inv-item .ii-txt{width:100%;padding:2px 3px 4px;text-align:center;border-top:1px solid #1a1a2e}
+.inv-item .ii-nm{font-size:.52rem;color:#cbd5e1;line-height:1.2;display:block}
+.inv-item .ii-sl{font-size:.46rem;color:#374151;display:block;margin-top:1px}
+.eq-badge{position:absolute;top:-4px;right:-4px;width:14px;height:14px;background:var(--green);border-radius:50%;font-size:.55rem;display:flex;align-items:center;justify-content:center;color:white;z-index:2}
+
+/* Master */
+.player-btn.is-master{grid-column:1/-1;border-color:var(--gold);background:linear-gradient(135deg,#1c1500,#2a1e00);flex-direction:row;justify-content:center;gap:8px;padding:13px}
+.player-btn.is-master .pg{font-size:1.6rem}
+.player-btn.is-master .pn{font-size:1rem}
+.player-btn.is-master .plv{color:var(--gold);font-size:.75rem}
+.master-row{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid #2d3748}
+.master-row:last-child{border-bottom:none}
+.master-row .mr-name{font-weight:bold;flex:1;font-size:.92rem}
+.master-row .mr-lv{font-size:.78rem;color:var(--gold);font-weight:bold;min-width:48px}
+.master-row .mr-rate{font-size:.75rem;color:var(--sub);min-width:70px;text-align:right}
+
+/* Stats */
+.stat3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.sbox{background:var(--card2);border-radius:9px;padding:9px 4px;text-align:center;border:1px solid #2d3748}
+.sv{font-size:1.35rem;font-weight:bold;color:var(--gold)}
+.sl{font-size:.62rem;color:var(--sub);margin-top:2px}
+.pb{height:6px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;margin:8px 0 3px}
+.pb-f{height:100%;background:var(--blue);border-radius:999px;transition:width .5s}
+.pb-ht{font-size:.67rem;color:var(--sub)}
+
+/* ===== QUIZ / MONSTER ===== */
+.quiz-top{display:flex;align-items:center;gap:9px;padding:9px 12px 0;max-width:560px;margin:0 auto}
+.qpb-w{flex:1}
+.qpb{height:8px;background:#2d3748;border-radius:999px;overflow:hidden}
+.qpb-f{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:999px;transition:width .3s}
+.qpb-c{font-size:.75rem;color:var(--sub);text-align:center;margin-top:2px}
+.xp-mini-wrap{padding:4px 12px 0;max-width:560px;margin:0 auto}
+.xp-mini{height:4px;background:#2d3748;border-radius:999px;overflow:hidden}
+.xp-mini-f{height:100%;background:var(--gold);border-radius:999px;transition:width .4s}
+.qbody{padding:9px 12px calc(150px + var(--safe-b));max-width:560px;margin:0 auto}
+
+/* Monster Card */
+.monster-card{
+  background:linear-gradient(160deg,#1a0a2e,#0d1a30);
+  border:1px solid #2d3748;border-radius:16px;padding:14px 14px 12px;
+  margin:9px 0 8px;position:relative;overflow:hidden;
+}
+.monster-card::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 80% 30%,var(--m-glow,#1d4ed820) 0%,transparent 60%);
+  pointer-events:none;
+}
+.mc-top{display:flex;align-items:center;gap:10px}
+.mc-tag{font-size:.65rem;font-weight:bold;padding:2px 8px;border-radius:999px;background:#1e3a5f;color:#93c5fd;margin-bottom:5px;display:inline-block}
+.mc-body{display:flex;align-items:center;gap:12px;flex:1}
+.mc-emoji{
+  font-size:3.5rem;line-height:1;transition:transform .15s;
+  filter:drop-shadow(0 0 12px var(--m-glow,#60a5fa));
+  animation:monster-idle 3s ease-in-out infinite;
+  flex-shrink:0;
+}
+@keyframes monster-idle{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%    {transform:translateY(-4px) scale(1.03)}
+}
+.mc-info{flex:1;min-width:0}
+.mc-name{font-size:1.1rem;font-weight:bold;color:#fff;margin-bottom:4px}
+.mc-grade{font-size:.68rem;color:var(--sub);margin-bottom:6px}
+.mc-hp-bar{height:10px;background:rgba(255,255,255,.1);border-radius:999px;overflow:hidden;position:relative}
+.mc-hp-fill{
+  height:100%;border-radius:999px;transition:width .6s;
+  background:linear-gradient(90deg,#ef4444,#f97316,#eab308);
+  box-shadow:0 0 8px #ef444460;
+}
+.mc-hp-txt{font-size:.62rem;color:var(--sub);margin-top:3px}
+.mc-alert{font-size:.75rem;color:#fbbf24;text-align:right;margin-top:4px;font-weight:bold;letter-spacing:.04em}
+
+/* Monster animations */
+.mc-emoji.anim-hit{animation:m-hit .45s ease forwards!important}
+.mc-emoji.anim-miss{animation:m-miss .35s ease forwards!important}
+.mc-emoji.anim-dead{animation:m-dead .7s ease forwards!important}
+@keyframes m-hit{
+  0%  {transform:translateX(0) scale(1)}
+  20% {transform:translateX(-18px) scale(.9);filter:drop-shadow(0 0 20px #ef4444)}
+  40% {transform:translateX(10px) scale(1.05)}
+  65% {transform:translateX(-6px)}
+  100%{transform:translateX(0) scale(1)}
+}
+@keyframes m-miss{
+  0%,100%{transform:scale(1)}
+  30%    {transform:scale(1.15) rotate(5deg);filter:brightness(1.5) drop-shadow(0 0 16px #fbbf24)}
+  60%    {transform:scale(1.1) rotate(-3deg)}
+}
+@keyframes m-dead{
+  0%  {transform:scale(1) rotate(0);opacity:1}
+  40% {transform:scale(1.3) rotate(15deg);filter:brightness(2) drop-shadow(0 0 30px #f59e0b)}
+  100%{transform:scale(0) rotate(200deg);opacity:0}
+}
+
+/* Defeat flash */
+.monster-card.flash-ok{animation:card-ok .4s ease}
+.monster-card.flash-ng{animation:card-ng .35s ease}
+@keyframes card-ok{0%,100%{background:linear-gradient(160deg,#1a0a2e,#0d1a30)}50%{background:linear-gradient(160deg,#052e16,#0d2010)}}
+@keyframes card-ng{0%,100%{background:linear-gradient(160deg,#1a0a2e,#0d1a30)}50%{background:linear-gradient(160deg,#3b0000,#200505)}}
+
+/* Floating damage text */
+.dmg-txt{
+  position:absolute;top:20%;left:60%;font-size:1.6rem;font-weight:bold;
+  pointer-events:none;animation:dmg-fly .8s ease forwards;z-index:10;
+  text-shadow:0 2px 8px rgba(0,0,0,.6);
+}
+@keyframes dmg-fly{
+  0%  {transform:translateY(0) scale(.8);opacity:1}
+  60% {transform:translateY(-40px) scale(1.1);opacity:1}
+  100%{transform:translateY(-70px) scale(.9);opacity:0}
+}
+
+/* Question card */
+.qcard{
+  background:linear-gradient(160deg,var(--card),#0f1420);
+  border-radius:14px;padding:16px 15px;text-align:center;
+  border:1px solid #2d3748;margin-bottom:10px;
+}
+.qtag{display:inline-block;font-size:.68rem;padding:2px 11px;border-radius:999px;font-weight:bold;margin-bottom:8px}
+.qtag-word  {background:#1e3a5f;color:#93c5fd}
+.qtag-phrase{background:#2e1065;color:#c4b5fd}
+.qword-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.qword{font-size:2rem;font-weight:bold;color:#fff;letter-spacing:.04em;line-height:1.2;cursor:pointer}
+.qphonetic{font-size:.82rem;color:#7dd3fc;margin-top:4px;font-style:italic;cursor:pointer}
+.spk-btn{background:#1e3a5f;border:1px solid #3b6597;color:#93c5fd;border-radius:999px;width:34px;height:34px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .1s,background .15s}
+.spk-btn:active{transform:scale(.88)}
+.spk-btn.speaking{background:#3b82f6;color:#fff;animation:spk-pulse .6s ease-in-out infinite}
+@keyframes spk-pulse{0%,100%{box-shadow:0 0 0 0 #3b82f680}50%{box-shadow:0 0 0 6px #3b82f600}}
+.spk-sm{width:26px;height:26px;font-size:.85rem;margin-left:2px}
+.qmeta{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:6px;flex-wrap:wrap}
+.qgrade{font-size:.72rem;background:#2d3748;padding:2px 9px;border-radius:999px;color:var(--sub)}
+.pos-badge{font-size:.74rem;font-weight:bold;padding:3px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--pc,#3b82f6);color:var(--pc,#3b82f6);background:color-mix(in srgb,var(--pc,#3b82f6) 15%,transparent)}
+.phrase-item{display:flex;align-items:center;gap:8px;padding:6px 9px;background:#0f1b2e;border:1px solid #1e3a5f;border-radius:9px;margin-top:4px}
+.phrase-en{font-weight:bold;color:#93c5fd;font-size:.85rem;flex-shrink:0}
+.phrase-ja{font-size:.8rem;color:#cbd5e1;flex:1}
+.phrase-spk{background:#1e3a5f;border:none;color:#93c5fd;border-radius:7px;width:24px;height:24px;font-size:.78rem;cursor:pointer;flex-shrink:0}
+.phrase-spk:active{transform:scale(.88)}
+.qstars{display:flex;gap:2px}
+.qstar{font-size:1.1rem}
+
+.choices{display:flex;flex-direction:column;gap:8px}
+.cbtn{
+  width:100%;min-height:56px;padding:13px;border:2px solid #2d3748;border-radius:13px;
+  background:linear-gradient(135deg,var(--card2),#111828);cursor:pointer;color:var(--text);
+  text-align:left;font-family:inherit;font-size:.96rem;font-weight:500;
+  display:flex;align-items:center;gap:11px;transition:transform .1s,border-color .15s;line-height:1.35;
+}
+.cbtn:active:not(:disabled){transform:scale(.98)}
+.cbtn:not(:disabled):hover{border-color:#374151}
+.cltr{width:28px;height:28px;border-radius:50%;background:#2d3748;display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:bold;color:var(--sub);flex-shrink:0}
+.cbtn.rev-ok{border-color:var(--green);background:linear-gradient(135deg,#052e16,#0a2e10)}
+.cbtn.rev-ok .cltr{background:var(--green);color:#fff}
+.cbtn.cho-ng{border-color:var(--red);background:linear-gradient(135deg,#450a0a,#2e0505)}
+.cbtn.cho-ng .cltr{background:var(--red);color:#fff}
+.cbtn:disabled{cursor:default}
+
+.info-panel{background:#1e293b;border:1px solid #334155;border-radius:13px;padding:11px 13px;margin-top:9px;display:none}
+.info-panel.show{display:block}
+.irow{display:flex;gap:6px;margin-bottom:5px;flex-wrap:wrap;align-items:flex-start}
+.irow:last-child{margin-bottom:0}
+.itag{font-size:.68rem;background:#334155;color:#94a3b8;padding:2px 7px;border-radius:999px;flex-shrink:0;margin-top:1px}
+.itxt{font-size:.86rem;color:#cbd5e1}
+.schip{display:inline-block;font-size:.73rem;background:#1e3a5f;color:#93c5fd;padding:2px 8px;border-radius:999px;margin:2px 2px 0 0}
+
+.bot{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid #2d3748;padding:9px 12px calc(9px + var(--safe-b));z-index:50}
+.fb{font-size:.93rem;font-weight:bold;text-align:center;padding:5px 0 7px;display:none}
+.fb.ok{color:#4ade80;display:block}
+.fb.ng{color:#f87171;display:block}
+.tap-hint{text-align:center;font-size:.75rem;color:var(--sub);padding-top:5px}
+#next-btn{display:none}
+#tap-ov{display:none;position:fixed;inset:0;z-index:45;cursor:pointer}
+#tap-ov.on{display:block}
+
+.res-sc{font-size:3.8rem;font-weight:bold;color:var(--gold)}
+.res-of{font-size:1.1rem;color:var(--sub)}
+.res-msg{font-size:1rem;margin-top:5px}
+.res-list{max-height:42vh;overflow-y:auto;margin:7px 0}
+.ri{display:flex;align-items:center;gap:7px;padding:8px 2px;border-bottom:1px solid #2d3748}
+.ri .re{font-weight:bold;color:#fff;flex:1;font-size:.9rem}
+.ri .rj{color:var(--sub);font-size:.83rem;flex:1}
+.ri .rm{font-size:1.05rem}
+
+/* ===== LEVEL UP ===== */
+#lvup-overlay{
+  display:none;position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,.9);align-items:center;justify-content:center;
+  flex-direction:column;overflow-y:auto;padding:16px 0;
+}
+#lvup-overlay.show{display:flex}
+.lvup-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.particle{position:absolute;width:8px;height:8px;border-radius:50%;animation:particle-fly 1.6s ease-out forwards}
+@keyframes particle-fly{
+  0%  {transform:translate(0,0) scale(1);opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}
+}
+.lvup-card{
+  background:linear-gradient(160deg,#1a1a2e,#0d0d1a);
+  border-radius:22px;padding:22px 18px 20px;text-align:center;max-width:340px;width:92%;
+  position:relative;z-index:1;border:2px solid var(--gold);
+  animation:lvup-pop .5s cubic-bezier(.34,1.56,.64,1) forwards;
+  box-shadow:0 0 60px #f59e0b30;
+}
+@keyframes lvup-pop{
+  0%  {transform:scale(.3) rotate(-8deg);opacity:0}
+  100%{transform:scale(1) rotate(0);opacity:1}
+}
+.lvup-title{
+  font-size:1.6rem;font-weight:bold;
+  background:linear-gradient(90deg,var(--gold),#fde68a,var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:5px;animation:shimmer 1.5s linear infinite;background-size:200%;
+}
+@keyframes shimmer{0%{background-position:0%}100%{background-position:200%}}
+.lvup-lv{font-size:2.4rem;font-weight:bold}
+.lvup-hero-row{display:flex;align-items:center;justify-content:center;font-size:2.6rem;margin:10px 0 6px;gap:6px}
+
+/* Item choices */
+.item-choice-title{font-size:.85rem;color:var(--sub);margin:14px 0 9px;padding-top:14px;border-top:1px solid #2d3748}
+.item-choices{display:flex;gap:12px;justify-content:center}
+.item-choice-btn{
+  flex:1;max-width:148px;border-radius:13px;
+  border:2px solid var(--ic,#4b5563);
+  background:linear-gradient(180deg,#0a0a14,#12121e);
+  cursor:pointer;font-family:inherit;color:var(--text);text-align:center;
+  transition:all .2s;display:flex;flex-direction:column;align-items:stretch;
+  padding:0;overflow:hidden;
+}
+.item-choice-btn:focus{outline:none}
+.item-choice-btn:hover,.item-choice-btn:focus-visible{
+  border-color:var(--ic,var(--gold));
+  box-shadow:0 0 28px color-mix(in srgb,var(--ic,#f59e0b) 50%,transparent);
+  transform:translateY(-3px)
+}
+.item-choice-btn:active{transform:scale(.95)}
+.icb-art{
+  width:100%;aspect-ratio:1;padding:8px;
+  background:radial-gradient(ellipse at 50% 65%,#181832,#05050d);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;
+}
+.icb-art svg{width:100%;height:100%;display:block}
+.icb-art::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,rgba(0,0,0,.5) 100%);pointer-events:none}
+.icb-info{padding:7px 7px 10px;border-top:1px solid var(--ic,#2d3748)}
+.icb-name{font-size:.8rem;font-weight:bold;line-height:1.25;margin-bottom:4px}
+.icb-meta{display:flex;justify-content:space-between;align-items:center}
+.icb-slot{font-size:.62rem;color:var(--sub)}
+.icb-rar{font-size:.6rem;font-weight:bold;letter-spacing:.04em}
+.icb-stars{font-size:.58rem;margin-top:3px;letter-spacing:.06em}
+.lvup-tap{font-size:.72rem;color:var(--sub);margin-top:12px;animation:blink 1s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* Slot picker */
+#slot-overlay{display:none;position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.85);align-items:center;justify-content:center}
+#slot-overlay.show{display:flex}
+.slot-picker-box{background:linear-gradient(160deg,#1a1a2e,#0d0d1a);border-radius:18px;padding:16px;max-width:320px;width:90%;border:1px solid #374151}
+
+.file-label{display:flex;align-items:center;justify-content:center;gap:7px;padding:13px;border:2px dashed #2d3748;border-radius:11px;color:var(--sub);cursor:pointer;font-size:.88rem}
+input[type=file]{display:none}
+.toast{position:fixed;bottom:calc(80px + var(--safe-b));left:50%;transform:translateX(-50%);background:#334155;color:white;padding:10px 18px;border-radius:999px;font-size:.86rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:300;white-space:nowrap;max-width:90vw}
+.toast.show{opacity:1}
+hr.div{border:none;border-top:1px solid #2d3748;margin:10px 0}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-title">⚔️ 英語クエスト <span style="font-size:.6rem;color:#4b5563;font-weight:normal">v{{ version }}</span></div>
+  <div class="hdr-lv" id="hdr-lv"></div>
+</div>
+
+<!-- ===== Player ===== -->
+<div id="screen-player" class="screen active">
+  <div class="card">
+    <div class="card-title">🏰 冒険者ギルド</div>
+    <div class="player-grid" id="player-list"></div>
+    <hr class="div">
+    <div class="card-title" style="margin-top:4px">✨ 新しい冒険者を作る</div>
+    <div class="gender-row">
+      <button class="gender-btn active" onclick="setGender('male',this)">⚔️ 男の子</button>
+      <button class="gender-btn"        onclick="setGender('female',this)">🪄 女の子</button>
+    </div>
+    <div class="new-row" style="margin-bottom:8px">
+      <input class="input" type="text" id="new-name" placeholder="名前を入力…" maxlength="12" autocomplete="off">
+    </div>
+    <div class="new-row">
+      <input class="input" type="password" id="new-pass" placeholder="パスワード（数字4桁）" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off">
+      <button class="btn btn-gold btn-sm" onclick="createPlayer()" style="width:auto;padding:13px 16px">作る</button>
+    </div>
+  </div>
+  <!-- ギルドマスターボタン（作成後に表示） -->
+  <div id="master-btn-section" style="display:none;margin-top:9px"></div>
+
+  <div class="card" id="master-create-section">
+    <div class="card-title">👑 ギルドマスターを作成</div>
+    <div class="new-row">
+      <input class="input" type="password" id="master-pass" placeholder="パスワード（6文字）" maxlength="6" autocomplete="off">
+      <button class="btn btn-gold btn-sm" onclick="createMaster()" style="width:auto;padding:13px 16px">作る</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Home ===== -->
+<div id="screen-mode" class="screen">
+
+  <!-- キャラクター -->
+  <div class="char-wrap" id="char-wrap">
+    <div class="card-title">🧙 冒険者</div>
+    <div class="char-layout">
+      <div class="hero-stage" id="hero-stage">
+        <!-- SVG勇者がここに描画される -->
+      </div>
+      <div class="char-info">
+        <div class="ci-lv"   id="ci-lv"    style="color:var(--gold)">Lv.0</div>
+        <div class="ci-title" id="ci-title" style="color:var(--gold)">村人</div>
+        <div class="ci-hero-row" id="ci-hero-row"></div>
+        <div class="ci-xp-bar"><div class="ci-xp-fill" id="ci-xp-fill" style="width:0%;background:var(--gold)"></div></div>
+        <div class="ci-xp-row"><span id="ci-xp-a">XP 0</span><span id="ci-xp-b">次まで 20</span></div>
+        <div class="ci-items-txt" id="ci-items-txt"></div>
+      </div>
+    </div>
+    <!-- 装備スロット (横並び) -->
+    <div class="slot-row" id="slot-row">
+      <div class="char-slot" id="cs-head"      onclick="openSlot('head')">     <span class="slot-ph">？</span><span class="slot-lbl">頭</span></div>
+      <div class="char-slot" id="cs-body"      onclick="openSlot('body')">     <span class="slot-ph">？</span><span class="slot-lbl">体</span></div>
+      <div class="char-slot" id="cs-weapon"    onclick="openSlot('weapon')">   <span class="slot-ph">？</span><span class="slot-lbl">武器</span></div>
+      <div class="char-slot" id="cs-offhand"   onclick="openSlot('offhand')">  <span class="slot-ph">？</span><span class="slot-lbl">副手</span></div>
+      <div class="char-slot" id="cs-legs"      onclick="openSlot('legs')">     <span class="slot-ph">？</span><span class="slot-lbl">脚</span></div>
+      <div class="char-slot" id="cs-feet"      onclick="openSlot('feet')">     <span class="slot-ph">？</span><span class="slot-lbl">足</span></div>
+      <div class="char-slot" id="cs-accessory" onclick="openSlot('accessory')"><span class="slot-ph">？</span><span class="slot-lbl">アクセ</span></div>
+    </div>
+    <div style="text-align:center;font-size:.66rem;color:var(--sub);margin-top:6px">スロットをタップして装備を変更</div>
+  </div>
+
+  <!-- インベントリ -->
+  <div class="card" id="inv-card" style="display:none">
+    <div class="card-title">🎒 所持アイテム（タップで付け替え）</div>
+    <div class="inv-grid" id="inv-grid"></div>
+  </div>
+
+  <!-- 進捗 -->
+  <div class="card">
+    <div class="stat3" id="stat-box"></div>
+    <div class="pb" style="margin-top:9px"><div class="pb-f" id="pb-main" style="width:0%"></div></div>
+    <div class="pb-ht" id="pb-hint"></div>
+  </div>
+
+  <button class="btn btn-gold" style="margin-bottom:9px;font-size:1.1rem;box-shadow:0 4px 20px #f59e0b40" onclick="startQuiz()">⚔️ クエスト開始！</button>
+  <div class="btn-col">
+    <button class="btn btn-ghost" id="spk-toggle" onclick="toggleSpeak()">🔊 発音 ON</button>
+    <button class="btn btn-ghost" onclick="showChangePw()">🔑 パスワード変更</button>
+    <button class="btn btn-ghost" onclick="showScreen('screen-player')">🏰 冒険者ギルドへ行く</button>
+  </div>
+</div>
+
+<!-- ===== Quiz ===== -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-top">
+    <button class="btn btn-ghost btn-sm" onclick="confirmQuit()">退却</button>
+    <div class="qpb-w">
+      <div class="qpb"><div class="qpb-f" id="qpb-f" style="width:0%"></div></div>
+      <div class="qpb-c" id="qpb-c"></div>
+    </div>
+    <span style="font-size:.8rem;color:var(--sub)" id="quiz-lv"></span>
+  </div>
+  <div class="xp-mini-wrap">
+    <div class="xp-mini"><div class="xp-mini-f" id="xp-mini-f" style="width:0%"></div></div>
+  </div>
+  <div class="qbody">
+    <!-- Monster -->
+    <div class="monster-card" id="monster-card">
+      <div><span class="mc-tag" id="mc-tag">⚔️ BATTLE</span></div>
+      <div class="mc-body">
+        <div class="mc-emoji" id="mc-emoji">👹</div>
+        <div class="mc-info">
+          <div class="mc-name" id="mc-name">スライム</div>
+          <div class="mc-grade" id="mc-grade">中1の言葉を使う！</div>
+          <div class="mc-hp-bar"><div class="mc-hp-fill" id="mc-hp-fill" style="width:100%"></div></div>
+          <div class="mc-hp-txt" id="mc-hp-txt">HP ████████</div>
+        </div>
+      </div>
+      <div class="mc-alert" id="mc-alert">「英語の意味」を答えて倒せ！</div>
+    </div>
+    <!-- Question -->
+    <div class="qcard">
+      <div><span class="qtag" id="qtag"></span></div>
+      <div class="qword-row">
+        <span class="qword" id="qword" onclick="speak(document.getElementById('qword').textContent)"></span>
+        <button class="spk-btn" id="qword-spk" onclick="speak(document.getElementById('qword').textContent)" title="発音を聞く">🔊</button>
+      </div>
+      <div class="qphonetic" id="qphonetic" onclick="speak(document.getElementById('qword').textContent)"></div>
+      <div class="qmeta">
+        <span class="pos-badge" id="pos-badge"></span>
+        <span class="qgrade" id="qgrade"></span>
+        <div class="qstars"  id="qstars"></div>
+      </div>
+    </div>
+    <div class="choices" id="choices"></div>
+    <div class="info-panel" id="info-panel">
+      <div class="irow" id="ip" style="display:none">
+        <span class="itag">発音</span>
+        <span class="itxt" id="ip-t" style="color:#7dd3fc;font-style:italic"></span>
+        <button class="spk-btn spk-sm" onclick="speak(document.getElementById('qword').textContent)" title="発音を聞く">🔊</button>
+      </div>
+      <div class="irow" id="io" style="display:none"><span class="itag">他の意味</span><span class="itxt" id="io-t"></span></div>
+      <div class="irow" id="is" style="display:none"><span class="itag">似た単語</span><span id="is-c"></span></div>
+      <div class="irow" id="iph" style="display:none;flex-direction:column;gap:5px"><span class="itag">関連熟語</span><div id="iph-c" style="width:100%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="bot" id="bot" style="display:none">
+  <div class="fb" id="fb"></div>
+  <button class="btn btn-gold" id="next-btn" onclick="nextQ()">次のクエストへ ⚔️</button>
+  <div class="tap-hint" id="tap-hint" style="display:none">— どこでもタップで次へ —</div>
+</div>
+<div id="tap-ov" onclick="nextQ()"></div>
+
+<!-- ===== Master Screen ===== -->
+<div id="screen-master" class="screen">
+  <div class="card">
+    <div class="card-title">👑 冒険者名簿</div>
+    <div id="master-member-list"></div>
+  </div>
+  <button class="btn btn-gold" style="margin-bottom:9px" onclick="downloadAllData()">📥 全データをダウンロード</button>
+  <div class="btn-col">
+    <button class="btn btn-ghost" onclick="showScreen('screen-player')">🏰 ギルドへ戻る</button>
+  </div>
+</div>
+
+<!-- ===== Result ===== -->
+<div id="screen-result" class="screen">
+  <div class="card">
+    <div style="text-align:center;padding:14px 0 11px">
+      <div><span class="res-sc" id="res-sc"></span><span class="res-of" id="res-of"></span></div>
+      <div class="res-msg" id="res-msg"></div>
+    </div>
+    <div class="res-list" id="res-list"></div>
+    <div class="btn-col" style="margin-top:13px">
+      <button class="btn btn-gold" onclick="startQuiz()">⚔️ 次の冒険へ</button>
+      <button class="btn btn-blue" onclick="gotoHome()">🏰 冒険の書へ戻る</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Change Password Modal ===== -->
+<div class="pw-overlay" id="chpw-overlay">
+  <div class="pw-box">
+    <div class="pw-title">🔑 パスワード変更</div>
+    <input class="input" type="password" id="chpw-new" placeholder="新しいパスワード（数字4桁）" maxlength="4" inputmode="numeric" autocomplete="off" style="margin-bottom:8px">
+    <input class="input" type="password" id="chpw-confirm" placeholder="もう一度入力" maxlength="4" inputmode="numeric" autocomplete="off">
+    <div class="pw-err" id="chpw-err"></div>
+    <div class="btn-col" style="margin-top:4px">
+      <button class="btn btn-gold" onclick="submitChangePw()">変更する</button>
+      <button class="btn btn-ghost" onclick="closeChangePw()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Password Modal ===== -->
+<div class="pw-overlay" id="pw-overlay">
+  <div class="pw-box">
+    <div class="pw-title" id="pw-player-name"></div>
+    <input class="input" type="password" id="pw-input" placeholder="数字4桁" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off">
+    <div class="pw-err" id="pw-err"></div>
+    <div class="btn-col" style="margin-top:4px">
+      <button class="btn btn-gold" onclick="submitLogin()">ログイン</button>
+      <button class="btn btn-ghost" onclick="closePwModal()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Level Up Overlay ===== -->
+<div id="lvup-overlay">
+  <div class="lvup-bg" id="lvup-bg"></div>
+  <div class="lvup-card" id="lvup-card">
+    <div class="lvup-title">LEVEL UP !!!</div>
+    <div style="font-size:.85rem;color:var(--sub);margin-bottom:4px" id="lvup-from"></div>
+    <div class="lvup-hero-row" id="lu-hero" style="width:130px;margin:6px auto 0"></div>
+    <div class="lvup-lv"         id="lvup-lv"></div>
+    <div style="font-size:1rem;font-weight:bold;margin-top:3px" id="lvup-title-name"></div>
+    <div id="item-choice-area" style="display:none">
+      <div class="item-choice-title">✨ 新しい装備を1つ選ぼう！</div>
+      <div class="item-choices" id="item-choices"></div>
+    </div>
+    <div class="lvup-tap" id="lvup-tap-hint">— タップして続ける —</div>
+  </div>
+</div>
+
+<!-- ===== Slot Picker ===== -->
+<div id="slot-overlay">
+  <div class="slot-picker-box">
+    <div style="font-size:.9rem;font-weight:bold;color:var(--sub);margin-bottom:10px" id="slot-picker-title"></div>
+    <div class="inv-grid" id="slot-picker-list"></div>
+    <button class="btn btn-ghost" style="margin-top:10px" onclick="closeSlotPicker()">閉じる</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== HERO DATA ====== */
+const HERO={
+  male:[
+    {min:0, title:'村人',       icon:'🧑',wl:'🌿',wr:'🌿',xpc:'#6b7280',bc:'#4b5563',lvc:'#9ca3af',glow:'#6b728030'},
+    {min:1, title:'見習い戦士', icon:'😤',wl:'🗡️',wr:'🗡️',xpc:'#78716c',bc:'#78716c',lvc:'#d6d3d1',glow:'#78716c40'},
+    {min:2, title:'戦士',       icon:'💪',wl:'⚔️',wr:'⚔️',xpc:'#6b7280',bc:'#374151',lvc:'#d1d5db',glow:'#6b728040'},
+    {min:4, title:'熟練戦士',   icon:'😎',wl:'⚔️',wr:'🛡️',xpc:'#b45309',bc:'#b45309',lvc:'#fcd34d',glow:'#b4530950'},
+    {min:6, title:'騎士',       icon:'🤺',wl:'⚔️',wr:'🛡️',xpc:'#3b82f6',bc:'#1d4ed8',lvc:'#93c5fd',glow:'#3b82f660'},
+    {min:9, title:'上級騎士',   icon:'🏇',wl:'⚔️',wr:'🛡️',xpc:'#f59e0b',bc:'#d97706',lvc:'#fde68a',glow:'#f59e0b60'},
+    {min:12,title:'英雄',       icon:'🦸',wl:'⚔️',wr:'✨',xpc:'#8b5cf6',bc:'#7c3aed',lvc:'#c4b5fd',glow:'#8b5cf670'},
+    {min:16,title:'聖騎士',     icon:'🌟',wl:'⚔️',wr:'🛡️',xpc:'#06b6d4',bc:'#0e7490',lvc:'#67e8f9',glow:'#06b6d470'},
+    {min:20,title:'伝説の英雄', icon:'👑',wl:'⚔️',wr:'💎',xpc:'#ef4444',bc:'#dc2626',lvc:'#fca5a5',glow:'#ef444460'},
+    {min:26,title:'英雄王',     icon:'💎',wl:'🌈',wr:'👑',xpc:'#fbbf24',bc:'#f59e0b',lvc:'#fef08a',glow:'#fbbf2480'},
+  ],
+  female:[
+    {min:0, title:'村娘',           icon:'👧',wl:'🌸',wr:'🌸',xpc:'#be185d',bc:'#9d174d',lvc:'#fbcfe8',glow:'#be185d30'},
+    {min:1, title:'見習い魔法使い', icon:'🧒',wl:'🪄',wr:'🪄',xpc:'#b45309',bc:'#92400e',lvc:'#fcd34d',glow:'#b4530940'},
+    {min:2, title:'魔法使い',       icon:'🔮',wl:'🪄',wr:'🌙',xpc:'#8b5cf6',bc:'#6d28d9',lvc:'#c4b5fd',glow:'#8b5cf660'},
+    {min:4, title:'魔導師',         icon:'✨',wl:'🪄',wr:'⭐',xpc:'#6366f1',bc:'#4338ca',lvc:'#a5b4fc',glow:'#6366f160'},
+    {min:6, title:'月の魔女',       icon:'🌙',wl:'⭐',wr:'🔮',xpc:'#10b981',bc:'#065f46',lvc:'#6ee7b7',glow:'#10b98160'},
+    {min:9, title:'星の賢者',       icon:'⭐',wl:'🌟',wr:'✨',xpc:'#f59e0b',bc:'#d97706',lvc:'#fde68a',glow:'#f59e0b60'},
+    {min:12,title:'光の魔法使い',   icon:'💫',wl:'🌈',wr:'💫',xpc:'#06b6d4',bc:'#0e7490',lvc:'#67e8f9',glow:'#06b6d470'},
+    {min:16,title:'天使の賢者',     icon:'👼',wl:'✝️',wr:'🌸',xpc:'#22c55e',bc:'#166534',lvc:'#86efac',glow:'#22c55e60'},
+    {min:20,title:'伝説の魔法使い', icon:'🦋',wl:'💎',wr:'👑',xpc:'#d946ef',bc:'#86198f',lvc:'#e879f9',glow:'#d946ef60'},
+    {min:26,title:'魔法の女王',     icon:'👑',wl:'🌟',wr:'💎',xpc:'#ec4899',bc:'#9d174d',lvc:'#fbcfe8',glow:'#ec489980'},
+  ],
+};
+function getHero(g,lv){const l=HERO[g]||HERO.male;let h=l[0];for(const x of l){if(lv>=x.min)h=x;}return h;}
+
+const RARITY_COLOR={common:'#9ca3af',uncommon:'#4ade80',rare:'#60a5fa',epic:'#c084fc',legendary:'#f59e0b'};
+const SLOT_LABEL={head:'頭',weapon:'武器',offhand:'副手',body:'体',legs:'脚',feet:'足',accessory:'アクセ'};
+const ALL_SLOTS=['head','weapon','offhand','body','legs','feet','accessory'];
+
+/* ====== ITEM SVG ART ====== */
+function buildItemSVG(item){
+  const c=RARITY_COLOR[item.rarity]||'#9ca3af';
+  const u='is'+item.id;
+  const isO=item.id%2===1;
+  const epic=['epic','legendary'].includes(item.rarity);
+  const defs=`<defs>
+    <linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${c}" stop-opacity=".95"/>
+      <stop offset="100%" stop-color="${c}" stop-opacity=".2"/>
+    </linearGradient>
+    <filter id="${u}f"><feGaussianBlur stdDeviation="4"/></filter>
+    <radialGradient id="${u}r" cx="38%" cy="34%">
+      <stop offset="0%" stop-color="white" stop-opacity=".5"/>
+      <stop offset="100%" stop-color="${c}" stop-opacity=".05"/>
+    </radialGradient>
+  </defs>`;
+  let b='';
+  const s=item.slot;
+  if(s==='weapon'){
+    b=isO
+    ?`<ellipse cx="50" cy="38" rx="7" ry="30" fill="${c}" opacity=".12" filter="url(#${u}f)"/>
+      <polygon points="50,8 55,62 50,68 45,62" fill="url(#${u}g)" stroke="${c}" stroke-width=".5"/>
+      <line x1="49" y1="10" x2="46" y2="60" stroke="white" stroke-width="1" opacity=".4"/>
+      <rect x="32" y="62" width="36" height="8" rx="4" fill="${c}"/>
+      <rect x="32" y="62" width="36" height="4" rx="2" fill="white" opacity=".2"/>
+      <rect x="46" y="70" width="8" height="16" rx="4" fill="#5c3a1e"/>
+      <line x1="46" y1="75" x2="54" y2="75" stroke="${c}" stroke-width="1.2" opacity=".7"/>
+      <line x1="46" y1="80" x2="54" y2="80" stroke="${c}" stroke-width="1.2" opacity=".7"/>
+      <circle cx="50" cy="88" r="5" fill="${c}"/>
+      <circle cx="49" cy="87" r="2" fill="white" opacity=".45"/>
+      ${epic?`<path d="M44,24 L46,18 L48,24 L50,18 L52,24 L54,18 L56,24" fill="none" stroke="${c}" stroke-width="1.5" opacity=".9"/>`:''}`
+    :`<circle cx="50" cy="20" r="18" fill="${c}" opacity=".12" filter="url(#${u}f)"/>
+      <circle cx="50" cy="20" r="13" fill="url(#${u}g)" stroke="${c}" stroke-width="1.2"/>
+      <circle cx="50" cy="20" r="13" fill="url(#${u}r)"/>
+      <circle cx="44" cy="14" r="5" fill="white" opacity=".3"/>
+      <rect x="47.5" y="32" width="5" height="58" rx="2.5" fill="#7a5230"/>
+      <rect x="47" y="46" width="6" height="4" rx="2" fill="${c}" opacity=".8"/>
+      <rect x="47" y="60" width="6" height="4" rx="2" fill="${c}" opacity=".6"/>
+      <rect x="47" y="74" width="6" height="4" rx="2" fill="${c}" opacity=".4"/>
+      <rect x="46" y="88" width="8" height="5" rx="2" fill="${c}"/>`;
+  }else if(s==='head'){
+    b=isO
+    ?`<ellipse cx="50" cy="65" rx="32" ry="10" fill="${c}" opacity=".1" filter="url(#${u}f)"/>
+      <path d="M20,58 Q20,20 50,14 Q80,20 80,58 L72,65 Q50,70 28,65 Z" fill="url(#${u}g)" stroke="${c}" stroke-width=".8"/>
+      <path d="M24,42 Q26,24 50,18" fill="none" stroke="white" stroke-width="2.5" opacity=".28" stroke-linecap="round"/>
+      <path d="M28,58 L34,50 L66,50 L72,58" fill="#08080f" stroke="${c}" stroke-width="1"/>
+      <path d="M20,58 L24,68 Q32,72 36,66 L32,56 Z" fill="${c}" opacity=".65"/>
+      <path d="M80,58 L76,68 Q68,72 64,66 L68,56 Z" fill="${c}" opacity=".65"/>
+      <rect x="47" y="17" width="6" height="33" rx="3" fill="white" opacity=".18"/>
+      ${epic?`<path d="M50,6 Q45,12 43,18 Q47,14 50,17 Q53,14 57,18 Q55,12 50,6" fill="${c}"/>`:''}`
+    :`<ellipse cx="50" cy="72" rx="34" ry="7" fill="${c}" opacity=".12" filter="url(#${u}f)"/>
+      <ellipse cx="50" cy="72" rx="34" ry="7" fill="${c}" opacity=".7"/>
+      <ellipse cx="50" cy="70" rx="30" ry="4" fill="white" opacity=".12"/>
+      <path d="M28,72 Q30,30 50,8 Q70,30 72,72 Z" fill="url(#${u}g)"/>
+      <path d="M32,72 Q34,36 50,12" fill="none" stroke="white" stroke-width="1.5" opacity=".25"/>
+      <circle cx="40" cy="42" r="3.5" fill="white" opacity=".6"/>
+      <circle cx="60" cy="56" r="2.5" fill="white" opacity=".5"/>
+      <circle cx="50" cy="28" r="3" fill="white" opacity=".7"/>
+      <rect x="28" y="67" width="44" height="8" rx="2" fill="${c}" opacity=".5"/>
+      <rect x="42" y="64" width="16" height="5" rx="2" fill="${c}" opacity=".8"/>`;
+  }else if(s==='body'){
+    b=isO
+    ?`<ellipse cx="50" cy="62" rx="34" ry="22" fill="${c}" opacity=".08" filter="url(#${u}f)"/>
+      <ellipse cx="24" cy="30" rx="14" ry="12" fill="url(#${u}g)"/>
+      <ellipse cx="24" cy="26" rx="9" ry="5" fill="white" opacity=".2"/>
+      <ellipse cx="76" cy="30" rx="14" ry="12" fill="url(#${u}g)"/>
+      <ellipse cx="76" cy="26" rx="9" ry="5" fill="white" opacity=".2"/>
+      <path d="M30,26 L24,82 Q50,90 76,82 L70,26 Q50,18 30,26Z" fill="url(#${u}g)" stroke="${c}" stroke-width=".8"/>
+      <line x1="50" y1="28" x2="50" y2="82" stroke="white" stroke-width="1.8" opacity=".2"/>
+      <path d="M34,34 Q50,40 66,34" fill="none" stroke="white" stroke-width="1" opacity=".2"/>
+      <rect x="28" y="76" width="44" height="9" rx="3" fill="${c}" opacity=".6"/>
+      <rect x="42" y="74" width="16" height="6" rx="2" fill="${c}"/>
+      <rect x="44" y="75" width="12" height="4" rx="2" fill="white" opacity=".25"/>
+      <line x1="38" y1="52" x2="62" y2="52" stroke="${c}" stroke-width=".8" opacity=".5"/>
+      <line x1="38" y1="62" x2="62" y2="62" stroke="${c}" stroke-width=".8" opacity=".5"/>`
+    :`<ellipse cx="50" cy="62" rx="32" ry="28" fill="${c}" opacity=".08" filter="url(#${u}f)"/>
+      <path d="M30,22 L20,92 L50,98 L80,92 L70,22 Q50,14 30,22Z" fill="url(#${u}g)"/>
+      <path d="M36,24 Q50,16 64,24 L58,38 Q50,33 42,38Z" fill="${c}" opacity=".65"/>
+      <path d="M20,92 Q50,100 80,92 L80,90 Q50,98 20,90Z" fill="${c}" opacity=".5"/>
+      <line x1="32" y1="24" x2="24" y2="90" stroke="${c}" stroke-width="2" opacity=".4"/>
+      <line x1="68" y1="24" x2="76" y2="90" stroke="${c}" stroke-width="2" opacity=".4"/>
+      <path d="M50,34 L54,48 L50,46 L46,48Z" fill="${c}" opacity=".65"/>
+      <circle cx="50" cy="55" r="5" fill="${c}" opacity=".55"/>
+      <path d="M43,60 Q50,65 57,60" fill="none" stroke="${c}" stroke-width="1.8" opacity=".55"/>
+      <path d="M28,24 Q18,28 20,42 L30,38 Q28,30 36,27Z" fill="${c}" opacity=".5"/>
+      <path d="M72,24 Q82,28 80,42 L70,38 Q72,30 64,27Z" fill="${c}" opacity=".5"/>`;
+  }else if(s==='legs'){
+    b=isO
+    ?`<path d="M22,10 L18,85 Q18,92 30,94 L40,92 L42,10 Z" fill="url(#${u}g)" stroke="${c}" stroke-width=".7"/>
+      <line x1="28" y1="12" x2="26" y2="82" stroke="white" stroke-width="1" opacity=".2"/>
+      <rect x="18" y="38" width="24" height="8" rx="3" fill="${c}" opacity=".55"/>
+      <rect x="18" y="60" width="24" height="7" rx="2" fill="${c}" opacity=".45"/>
+      <path d="M58,10 L58,92 L70,94 L82,92 Q82,85 82,85 L78,10 Z" fill="url(#${u}g)" stroke="${c}" stroke-width=".7"/>
+      <line x1="72" y1="12" x2="74" y2="82" stroke="white" stroke-width="1" opacity=".2"/>
+      <rect x="58" y="38" width="24" height="8" rx="3" fill="${c}" opacity=".55"/>
+      <rect x="58" y="60" width="24" height="7" rx="2" fill="${c}" opacity=".45"/>`
+    :`<rect x="22" y="8" width="56" height="14" rx="6" fill="${c}" opacity=".75"/>
+      <rect x="22" y="8" width="56" height="7" rx="4" fill="white" opacity=".15"/>
+      <path d="M22,20 L16,88 Q50,97 84,88 L78,20 Z" fill="url(#${u}g)"/>
+      <path d="M16,88 Q50,99 84,88" fill="none" stroke="${c}" stroke-width="2.5"/>
+      <line x1="36" y1="22" x2="30" y2="86" stroke="${c}" stroke-width="1.5" opacity=".4"/>
+      <line x1="50" y1="22" x2="50" y2="88" stroke="${c}" stroke-width="1.5" opacity=".4"/>
+      <line x1="64" y1="22" x2="70" y2="86" stroke="${c}" stroke-width="1.5" opacity=".4"/>
+      <circle cx="36" cy="54" r="3" fill="${c}" opacity=".55"/>
+      <circle cx="64" cy="58" r="3" fill="${c}" opacity=".55"/>
+      <circle cx="50" cy="47" r="2.5" fill="${c}" opacity=".65"/>`;
+  }else if(s==='feet'){
+    b=isO
+    ?`<ellipse cx="50" cy="88" rx="26" ry="7" fill="${c}" opacity=".12" filter="url(#${u}f)"/>
+      <path d="M22,10 L20,70 Q20,80 24,84 L60,84 Q68,84 70,76 L68,68 Q56,74 32,72 L34,10Z" fill="url(#${u}g)" stroke="${c}" stroke-width=".8"/>
+      <path d="M20,76 L60,84 Q70,86 70,76 L68,70 Q54,78 24,74Z" fill="${c}" opacity=".75"/>
+      <line x1="28" y1="12" x2="26" y2="68" stroke="white" stroke-width="1.2" opacity=".25"/>
+      <line x1="24" y1="30" x2="34" y2="30" stroke="${c}" stroke-width="1.8" opacity=".6"/>
+      <line x1="24" y1="44" x2="34" y2="44" stroke="${c}" stroke-width="1.8" opacity=".6"/>
+      <line x1="24" y1="58" x2="34" y2="58" stroke="${c}" stroke-width="1.8" opacity=".6"/>`
+    :`<ellipse cx="27" cy="82" rx="20" ry="8" fill="${c}" opacity=".6"/>
+      <ellipse cx="27" cy="79" rx="15" ry="4" fill="white" opacity=".12"/>
+      <path d="M14,72 Q17,55 20,42 L30,42 Q28,55 36,72Z" fill="url(#${u}g)"/>
+      <line x1="16" y1="64" x2="34" y2="64" stroke="${c}" stroke-width="2.2"/>
+      <line x1="18" y1="54" x2="32" y2="54" stroke="${c}" stroke-width="2" opacity=".7"/>
+      <ellipse cx="73" cy="82" rx="20" ry="8" fill="${c}" opacity=".6"/>
+      <ellipse cx="73" cy="79" rx="15" ry="4" fill="white" opacity=".12"/>
+      <path d="M60,72 Q63,55 68,42 L76,42 Q78,55 86,72Z" fill="url(#${u}g)"/>
+      <line x1="62" y1="64" x2="84" y2="64" stroke="${c}" stroke-width="2.2"/>
+      <line x1="64" y1="54" x2="82" y2="54" stroke="${c}" stroke-width="2" opacity=".7"/>`;
+  }else if(s==='offhand'){
+    b=isO
+    ?`<ellipse cx="50" cy="52" rx="34" ry="40" fill="${c}" opacity=".1" filter="url(#${u}f)"/>
+      <path d="M16,22 L16,60 Q16,82 50,92 Q84,82 84,60 L84,22 Q50,12 16,22Z" fill="url(#${u}g)" stroke="${c}" stroke-width="1"/>
+      <path d="M22,26 L22,58 Q22,76 50,86 Q78,76 78,58 L78,26 Q50,18 22,26Z" fill="none" stroke="${c}" stroke-width="1" opacity=".4"/>
+      <circle cx="50" cy="52" r="16" fill="${c}" opacity=".3"/>
+      <circle cx="50" cy="52" r="11" fill="${c}" opacity=".4"/>
+      <path d="M50,42 L52,50 L50,48 L48,50Z M50,62 L52,54 L50,56 L48,54Z M40,52 L48,50 L44,52 L48,54Z M60,52 L52,50 L56,52 L52,54Z" fill="white" opacity=".55"/>
+      <circle cx="50" cy="52" r="6" fill="${c}"/>
+      <circle cx="48" cy="50" r="2.5" fill="white" opacity=".55"/>
+      <path d="M20,24 Q40,16 62,22" fill="none" stroke="white" stroke-width="2" opacity=".2"/>`
+    :item.id%4===0
+    ?`<ellipse cx="50" cy="55" rx="32" ry="36" fill="${c}" opacity=".1" filter="url(#${u}f)"/>
+      <rect x="20" y="14" width="38" height="72" rx="4" fill="${c}" opacity=".4"/>
+      <rect x="54" y="16" width="10" height="68" rx="2" fill="#ddd3b0" opacity=".8"/>
+      <rect x="22" y="14" width="36" height="72" rx="4" fill="url(#${u}g)"/>
+      <rect x="22" y="14" width="7" height="72" rx="3" fill="${c}" opacity=".65"/>
+      <rect x="24" y="28" width="28" height="9" rx="2" fill="white" opacity=".15"/>
+      <circle cx="40" cy="56" r="13" fill="${c}" opacity=".3"/>
+      <path d="M34,56 L40,47 L46,56 L40,65Z" fill="${c}" opacity=".75"/>
+      <circle cx="40" cy="56" r="4.5" fill="white" opacity=".4"/>
+      <rect x="52" y="46" width="8" height="10" rx="2" fill="${c}"/>`
+    :`<circle cx="50" cy="46" r="40" fill="${c}" opacity=".1" filter="url(#${u}f)"/>
+      <path d="M28,80 Q50,88 72,80 L68,75 Q50,82 32,75Z" fill="${c}" opacity=".55"/>
+      <rect x="32" y="74" width="36" height="9" rx="3" fill="${c}" opacity=".45"/>
+      <circle cx="50" cy="46" r="30" fill="url(#${u}g)"/>
+      <circle cx="50" cy="46" r="30" fill="none" stroke="${c}" stroke-width="1.2"/>
+      <circle cx="50" cy="46" r="20" fill="${c}" opacity=".3"/>
+      <circle cx="50" cy="46" r="20" fill="url(#${u}r)"/>
+      <ellipse cx="40" cy="34" rx="11" ry="8" fill="white" opacity=".3"/>
+      <circle cx="38" cy="32" r="5" fill="white" opacity=".2"/>
+      <path d="M50,36 Q62,44 55,56 Q48,62 40,58" fill="none" stroke="white" stroke-width="1.5" opacity=".4"/>`;
+  }else if(s==='accessory'){
+    b=isO
+    ?`<path d="M22,8 Q50,4 78,8 Q76,18 74,28 Q62,22 50,20 Q38,22 26,28 Q24,18 22,8Z" fill="none" stroke="${c}" stroke-width="2.8" opacity=".7"/>
+      <circle cx="50" cy="8" r="2.5" fill="${c}" opacity=".9"/>
+      <circle cx="50" cy="57" r="26" fill="${c}" opacity=".14" filter="url(#${u}f)"/>
+      <path d="M28,30 L30,72 Q50,90 70,72 L72,30 Q50,22 28,30Z" fill="url(#${u}g)" stroke="${c}" stroke-width="1.2"/>
+      <path d="M40,44 L50,38 L60,44 L62,57 L50,68 L38,57Z" fill="${c}" opacity=".6"/>
+      <path d="M42,46 L50,40 L58,46 L60,57 L50,66 L40,57Z" fill="white" opacity=".22"/>
+      <circle cx="50" cy="53" r="7" fill="${c}" opacity=".85"/>
+      <circle cx="48" cy="51" r="2.5" fill="white" opacity=".6"/>`
+    :`<circle cx="50" cy="60" r="32" fill="${c}" opacity=".1" filter="url(#${u}f)"/>
+      <circle cx="50" cy="64" r="28" fill="none" stroke="url(#${u}g)" stroke-width="14"/>
+      <circle cx="50" cy="64" r="28" fill="none" stroke="white" stroke-width="1" opacity=".18"/>
+      <circle cx="50" cy="36" r="16" fill="${c}" opacity=".3"/>
+      <polygon points="50,22 59,36 50,44 41,36" fill="${c}" opacity=".85"/>
+      <polygon points="50,24 58,36 50,42 42,36" fill="white" opacity=".22"/>
+      <line x1="50" y1="26" x2="50" y2="38" stroke="white" stroke-width="1.8" opacity=".5"/>
+      <line x1="44" y1="32" x2="56" y2="32" stroke="white" stroke-width="1.8" opacity=".5"/>`;
+  }
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${defs}${b}</svg>`;
+}
+
+/* ====== MONSTERS ====== */
+const MONSTERS={
+  1:[
+    {name:'スライム',   emoji:'🟢',glow:'#22c55e',msg:'ぐにゅっ！'},
+    {name:'コウモリ',   emoji:'🦇',glow:'#6b7280',msg:'キィィ！'},
+    {name:'ゴブリン',   emoji:'👺',glow:'#ef4444',msg:'ガルルル！'},
+    {name:'カエル魔人', emoji:'🐸',glow:'#4ade80',msg:'ゲロゲロ！'},
+    {name:'毒クモ',     emoji:'🕷️',glow:'#8b5cf6',msg:'シャーッ！'},
+    {name:'キノコ魔人', emoji:'🍄',glow:'#f97316',msg:'ポフッ！'},
+    {name:'野ネズミ',   emoji:'🐀',glow:'#78716c',msg:'チュー！'},
+    {name:'花の精霊',   emoji:'🌸',glow:'#ec4899',msg:'キラン☆'},
+  ],
+  2:[
+    {name:'オーク',     emoji:'👹',glow:'#ef4444',msg:'ガオォー！'},
+    {name:'スケルトン', emoji:'💀',glow:'#e2e8f0',msg:'ガタガタ！'},
+    {name:'オオカミ',   emoji:'🐺',glow:'#94a3b8',msg:'アウーッ！'},
+    {name:'トロル',     emoji:'🧌',glow:'#4ade80',msg:'ウガァー！'},
+    {name:'ゾンビ',     emoji:'🧟',glow:'#65a30d',msg:'うぅぅ…'},
+    {name:'大蛇',       emoji:'🐍',glow:'#22c55e',msg:'シャーッ！'},
+    {name:'ハーピー',   emoji:'🦅',glow:'#f59e0b',msg:'キャアァ！'},
+    {name:'マミー',     emoji:'🧟',glow:'#b45309',msg:'ウラミ…'},
+  ],
+  3:[
+    {name:'ドラゴン',     emoji:'🐉',glow:'#ef4444',msg:'ROARRR!!!'},
+    {name:'ダークナイト', emoji:'🗡️',glow:'#60a5fa',msg:'覚悟しろ！'},
+    {name:'デーモン',     emoji:'😈',glow:'#c084fc',msg:'ハハハハ！'},
+    {name:'リッチ王',     emoji:'☠️',glow:'#8b5cf6',msg:'冥界へ来い！'},
+    {name:'フェニックス', emoji:'🔥',glow:'#f59e0b',msg:'炎よ！'},
+    {name:'バハムート',   emoji:'🌟',glow:'#fbbf24',msg:'終わりだ！'},
+    {name:'闇の魔神',     emoji:'🌑',glow:'#7c3aed',msg:'絶望せよ！'},
+    {name:'氷竜',         emoji:'🐲',glow:'#67e8f9',msg:'凍れ！'},
+  ],
+};
+
+function pickMonster(grade){
+  const list=MONSTERS[grade]||MONSTERS[1];
+  return list[Math.floor(Math.random()*list.length)];
+}
+
+/* ====== STATE ====== */
+let player=null,currentGender='male';
+let questions=[],qIdx=0,results=[],answered=false,lastLevel=0;
+let sessionCorrect=0,sessionTotal=0;
+let currentMonster=null;
+
+/* ====== UTILS ====== */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('bot').style.display=(id==='screen-quiz')?'block':'none';
+  clearOv();window.scrollTo(0,0);
+}
+function clearOv(){document.getElementById('tap-ov').classList.remove('on')}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
+function setGender(g,btn){currentGender=g;document.querySelectorAll('.gender-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+
+/* ====== 発音 (Web Speech API) ====== */
+let enVoice=null;
+function loadVoice(){
+  const voices=window.speechSynthesis?.getVoices()||[];
+  // 英語(米国)優先、なければ任意の英語
+  enVoice=voices.find(v=>v.lang==='en-US')||voices.find(v=>v.lang&&v.lang.startsWith('en'))||null;
+}
+if('speechSynthesis' in window){
+  loadVoice();
+  window.speechSynthesis.onvoiceschanged=loadVoice;
+}
+let _speakOn=localStorage.getItem('speakOn')!=='0';
+function toggleSpeak(){
+  _speakOn=!_speakOn;
+  localStorage.setItem('speakOn',_speakOn?'1':'0');
+  document.getElementById('spk-toggle').textContent=_speakOn?'🔊 発音 ON':'🔇 発音 OFF';
+  document.getElementById('spk-toggle').style.opacity=_speakOn?'1':'.5';
+}
+function speak(text){
+  if(!_speakOn||!('speechSynthesis' in window)||!text){return;}
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='en-US';u.rate=.9;u.pitch=1;
+  if(enVoice)u.voice=enVoice;
+  const btn=document.getElementById('qword-spk');
+  if(btn){
+    btn.classList.add('speaking');
+    u.onend=()=>btn.classList.remove('speaking');
+    u.onerror=()=>btn.classList.remove('speaking');
+  }
+  window.speechSynthesis.speak(u);
+}
+
+/* ====== SVG 勇者ビルダー ====== */
+// レベル別の鎧パレット
+const ARMOR_TIERS=[
+  {min:0, armor:'#8a6d4b',dark:'#5e4a32',trim:'#a8895f',cape:'#7c6a52'}, // 村人/村娘 布
+  {min:1, armor:'#9ca3af',dark:'#6b7280',trim:'#cbd5e1',cape:'#7c6f5a'}, // 見習い 革+鉄
+  {min:4, armor:'#b9c2cf',dark:'#7b8794',trim:'#e2e8f0',cape:'#92400e'}, // 熟練 鉄
+  {min:6, armor:'#cbd5e1',dark:'#94a3b8',trim:'#fbbf24',cape:'#1d4ed8'}, // 騎士 鋼+青マント
+  {min:9, armor:'#e2e8f0',dark:'#aeb8c7',trim:'#f59e0b',cape:'#d97706'}, // 上級 銀+金
+  {min:12,armor:'#d8b4fe',dark:'#a855f7',trim:'#fde68a',cape:'#7c3aed'}, // 英雄 紫
+  {min:16,armor:'#a5f3fc',dark:'#22d3ee',trim:'#ffffff',cape:'#0e7490'}, // 聖騎士 聖光
+  {min:20,armor:'#fca5a5',dark:'#ef4444',trim:'#fde047',cape:'#b91c1c'}, // 伝説 赤金
+  {min:26,armor:'#fef08a',dark:'#f59e0b',trim:'#ffffff',cape:'#fbbf24'}, // 英雄王 黄金
+];
+function getArmor(level){let a=ARMOR_TIERS[0];for(const x of ARMOR_TIERS){if(level>=x.min)a=x;}return a;}
+
+function buildHeroSVG(gender,level,equipped){
+  const A=getArmor(level);
+  const eq=equipped||{};
+  const rc=(slot,fb)=>eq[slot]?(RARITY_COLOR[eq[slot].rarity]||fb):fb;
+  const has=s=>!!eq[s];
+  const armor=rc('body',A.armor), armorD=A.dark, trim=rc('body',A.trim);
+  const cape=A.cape;
+  const legCol=rc('legs','#4b5563'), bootCol=rc('feet','#5b3a1e');
+  const wpnCol=rc('weapon','#e2e8f0'), shCol=rc('offhand',A.trim);
+  const headCol=rc('head',A.trim);
+  const skin='#f1c9a5', hair=gender==='female'?'#6d4a2f':'#5a3d28';
+  const isMage=gender==='female';
+  // 武器 (右手): 戦士=剣, 魔法使い=杖
+  const weaponSVG = isMage ? `
+    <g>
+      <rect x="116" y="70" width="4" height="70" rx="2" fill="#8a5a2b"/>
+      <circle cx="118" cy="66" r="9" fill="${wpnCol}" opacity=".9"/>
+      <circle cx="118" cy="66" r="9" fill="none" stroke="#fff" stroke-width="1.2" opacity=".7"/>
+      <circle cx="118" cy="66" r="3.5" fill="#fff" opacity=".9"/>
+    </g>` : `
+    <g>
+      <rect x="113" y="58" width="6" height="68" rx="3" fill="${wpnCol}"/>
+      <polygon points="113,58 119,58 116,48" fill="${wpnCol}"/>
+      <rect x="108" y="124" width="16" height="5" rx="2.5" fill="${A.trim}"/>
+      <rect x="114.5" y="128" width="3" height="12" rx="1.5" fill="#8a5a2b"/>
+      <line x1="116" y1="52" x2="116" y2="120" stroke="#fff" stroke-width="1" opacity=".5"/>
+    </g>`;
+  // 副手 (左手): 戦士=盾, 魔法使い=本
+  const offSVG = !has('offhand') ? '' : (isMage ? `
+    <g>
+      <rect x="22" y="104" width="22" height="28" rx="3" fill="${shCol}"/>
+      <rect x="22" y="104" width="22" height="28" rx="3" fill="none" stroke="#fff" stroke-width="1" opacity=".6"/>
+      <line x1="33" y1="106" x2="33" y2="130" stroke="#fff" stroke-width="1.4" opacity=".7"/>
+    </g>` : `
+    <g>
+      <ellipse cx="33" cy="116" rx="15" ry="19" fill="${shCol}"/>
+      <ellipse cx="33" cy="116" rx="15" ry="19" fill="none" stroke="${A.dark}" stroke-width="2"/>
+      <ellipse cx="33" cy="116" rx="7" ry="9" fill="none" stroke="#fff" stroke-width="1.3" opacity=".6"/>
+      <circle cx="33" cy="116" r="2.5" fill="#fff" opacity=".8"/>
+    </g>`);
+  // 頭装備
+  const headGear = !has('head') ? `
+    <path d="M57 38 Q60 22 75 21 Q90 22 93 38 Q88 30 75 29 Q62 30 57 38 Z" fill="${hair}"/>
+    ${isMage?'<path d="M55 40 Q53 60 58 74 M95 40 Q97 60 92 74" stroke="'+hair+'" stroke-width="6" fill="none" stroke-linecap="round"/>':''}` : (isMage ? `
+    <path d="M75 8 L88 40 Q75 46 62 40 Z" fill="${headCol}"/>
+    <path d="M75 8 L88 40 Q75 46 62 40 Z" fill="none" stroke="#fff" stroke-width="1" opacity=".5"/>
+    <circle cx="75" cy="11" r="4" fill="#fff" opacity=".85"/>` : `
+    <path d="M55 36 Q55 18 75 18 Q95 18 95 36 L95 42 Q75 36 55 42 Z" fill="${headCol}"/>
+    <path d="M55 36 Q75 30 95 36" fill="none" stroke="${A.dark}" stroke-width="1.5"/>
+    <rect x="72" y="14" width="6" height="8" rx="2" fill="${trim}"/>`);
+  // アクセサリー (胸の宝石)
+  const accSVG = !has('accessory') ? '' : `
+    <circle cx="75" cy="96" r="5" fill="${rc('accessory','#f59e0b')}">
+      <animate attributeName="opacity" values="1;.4;1" dur="1.5s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="75" cy="96" r="5" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>`;
+  // legendary オーラ
+  const legend = (level>=20);
+  const aura = legend ? `<ellipse cx="75" cy="120" rx="62" ry="92" fill="url(#auraG)" opacity=".5"/>` : '';
+
+  return `<svg viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="auraG" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="${A.trim}" stop-opacity=".6"/>
+        <stop offset="100%" stop-color="${A.trim}" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="armG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${armor}"/>
+        <stop offset="100%" stop-color="${armorD}"/>
+      </linearGradient>
+      <linearGradient id="capeG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${cape}"/>
+        <stop offset="100%" stop-color="${armorD}" stop-opacity=".6"/>
+      </linearGradient>
+    </defs>
+    ${aura}
+    <!-- マント -->
+    <path d="M52 78 Q30 120 40 168 L62 150 L62 84 Z" fill="url(#capeG)"/>
+    <path d="M98 78 Q120 120 110 168 L88 150 L88 84 Z" fill="url(#capeG)"/>
+    <!-- 脚 -->
+    <rect x="63" y="128" width="11" height="48" rx="4" fill="${legCol}"/>
+    <rect x="76" y="128" width="11" height="48" rx="4" fill="${legCol}"/>
+    <!-- ブーツ -->
+    <path d="M61 172 h15 v16 q0 4 -4 4 h-13 q-3 0 -3 -4 v-10 q0 -6 5 -6 Z" fill="${bootCol}"/>
+    <path d="M74 172 h15 v16 q0 4 -4 4 h-13 q-3 0 -3 -4 v-10 q0 -6 5 -6 Z" fill="${bootCol}"/>
+    <!-- 左腕 -->
+    <rect x="40" y="80" width="13" height="40" rx="6" fill="url(#armG)"/>
+    <circle cx="46" cy="120" r="6" fill="${skin}"/>
+    <!-- 右腕 -->
+    <rect x="97" y="80" width="13" height="40" rx="6" fill="url(#armG)"/>
+    <circle cx="104" cy="120" r="6" fill="${skin}"/>
+    <!-- 胴 鎧 -->
+    <path d="M54 76 Q75 70 96 76 L93 128 Q75 134 57 128 Z" fill="url(#armG)"/>
+    <path d="M54 76 Q75 70 96 76 L93 128 Q75 134 57 128 Z" fill="none" stroke="${trim}" stroke-width="2"/>
+    <line x1="75" y1="74" x2="75" y2="130" stroke="${armorD}" stroke-width="1.5" opacity=".6"/>
+    <!-- 胸の紋章 -->
+    <path d="M68 88 Q75 84 82 88 L80 100 Q75 104 70 100 Z" fill="${trim}" opacity=".85"/>
+    ${accSVG}
+    <!-- 肩当て -->
+    <ellipse cx="55" cy="80" rx="11" ry="9" fill="${trim}"/>
+    <ellipse cx="95" cy="80" rx="11" ry="9" fill="${trim}"/>
+    <ellipse cx="55" cy="80" rx="11" ry="9" fill="none" stroke="${armorD}" stroke-width="1"/>
+    <ellipse cx="95" cy="80" rx="11" ry="9" fill="none" stroke="${armorD}" stroke-width="1"/>
+    <!-- 首 -->
+    <rect x="69" y="60" width="12" height="12" fill="${skin}"/>
+    <!-- 顔 -->
+    <circle cx="75" cy="47" r="19" fill="${skin}"/>
+    <circle cx="68" cy="47" r="2.4" fill="#3a2a1a"/>
+    <circle cx="82" cy="47" r="2.4" fill="#3a2a1a"/>
+    <path d="M70 55 Q75 59 80 55" fill="none" stroke="#9a6a4a" stroke-width="1.6" stroke-linecap="round"/>
+    ${headGear}
+    ${offSVG}
+    ${weaponSVG}
+  </svg>`;
+}
+
+/* ====== CHARACTER DISPLAY ====== */
+function updateCharDisplay(equipped,level,gender,xpInLevel,xpToNext){
+  const h=getHero(gender,level);
+  window._curEquipped=equipped||{};
+  // bg glow
+  document.getElementById('char-wrap').style.setProperty('--char-glow',h.glow);
+  // SVG勇者を描画
+  document.getElementById('hero-stage').innerHTML=buildHeroSVG(gender,level,equipped||{});
+  document.getElementById('ci-lv').textContent=`Lv.${level}`;
+  document.getElementById('ci-lv').style.color=h.lvc;
+  document.getElementById('ci-title').textContent=h.title;
+  document.getElementById('ci-title').style.color=h.lvc;
+  document.getElementById('ci-hero-row').innerHTML=`<span>${h.wl}</span><span>${h.icon}</span><span>${h.wr}</span>`;
+  const pct=Math.round(xpInLevel/(xpInLevel+xpToNext)*100);
+  document.getElementById('ci-xp-fill').style.width=pct+'%';
+  document.getElementById('ci-xp-fill').style.background=`linear-gradient(90deg,${h.xpc},${h.lvc})`;
+  document.getElementById('ci-xp-a').textContent=`XP ${xpInLevel}`;
+  document.getElementById('ci-xp-b').textContent=`次まで ${xpToNext}`;
+  const lines=Object.values(equipped||{}).map(it=>`${it.emoji} ${it.name}`);
+  document.getElementById('ci-items-txt').textContent=lines.join('  ')||'（まだ装備なし）';
+  document.getElementById('hdr-lv').textContent=`${h.icon} Lv.${level} ${h.title}`;
+  // slots
+  ALL_SLOTS.forEach(slot=>{
+    const el=document.getElementById('cs-'+slot);if(!el)return;
+    const item=(equipped||{})[slot];
+    if(item){
+      const rc=RARITY_COLOR[item.rarity]||'#9ca3af';
+      el.className=`char-slot rarity-${item.rarity}`;
+      el.innerHTML=`<span class="item-em">${item.emoji}</span><span class="slot-lbl" style="color:${rc}">${SLOT_LABEL[slot]}</span>`;
+    }else{
+      el.className='char-slot';
+      el.innerHTML=`<span class="slot-ph">？</span><span class="slot-lbl">${SLOT_LABEL[slot]}</span>`;
+    }
+  });
+}
+
+function updateInvDisplay(inventory){
+  const card=document.getElementById('inv-card');
+  const grid=document.getElementById('inv-grid');
+  if(!inventory||!inventory.length){card.style.display='none';return;}
+  card.style.display='block';grid.innerHTML='';
+  inventory.forEach(item=>{
+    const rc=RARITY_COLOR[item.rarity]||'#9ca3af';
+    const div=document.createElement('div');
+    div.className=`inv-item rarity-${item.rarity}${item.equipped?' equipped':''}`;
+    div.style.setProperty('--ic',rc);
+    div.innerHTML=`${item.equipped?'<div class="eq-badge">✓</div>':''}<div class="ii-art">${buildItemSVG(item)}</div><div class="ii-txt"><span class="ii-nm" style="color:${rc}">${item.name}</span><span class="ii-sl">${SLOT_LABEL[item.slot]}</span></div>`;
+    div.onclick=()=>equipItem(item.id);
+    grid.appendChild(div);
+  });
+}
+
+async function openSlot(slot){
+  const res=await fetch(`/api/character/${player.id}`);
+  const d=await res.json();
+  const slotItems=d.inventory.filter(i=>i.slot===slot);
+  if(!slotItems.length){toast('そのスロットのアイテムはまだありません');return;}
+  document.getElementById('slot-picker-title').textContent=`${SLOT_LABEL[slot]} — 装備を選ぶ`;
+  const list=document.getElementById('slot-picker-list');list.innerHTML='';
+  slotItems.forEach(item=>{
+    const rc=RARITY_COLOR[item.rarity]||'#9ca3af';
+    const div=document.createElement('div');
+    div.className=`inv-item rarity-${item.rarity}${item.equipped?' equipped':''}`;
+    div.innerHTML=`${item.equipped?'<div class="eq-badge">✓</div>':''}<div class="ii-art">${buildItemSVG(item)}</div><div class="ii-txt"><span class="ii-nm" style="color:${rc}">${item.name}</span></div>`;
+    div.onclick=async()=>{await equipItem(item.id);closeSlotPicker();};
+    list.appendChild(div);
+  });
+  document.getElementById('slot-overlay').classList.add('show');
+}
+function closeSlotPicker(){document.getElementById('slot-overlay').classList.remove('show')}
+
+async function equipItem(itemId){
+  await fetch('/api/equip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:player.id,item_id:itemId})});
+  const [cr,sr]=await Promise.all([fetch(`/api/character/${player.id}`),fetch(`/api/stats/${player.id}`)]);
+  const c=await cr.json(),s=await sr.json();
+  updateCharDisplay(c.equipped,s.level,player.gender||'male',s.xp_in_level,s.xp_to_next);
+  updateInvDisplay(c.inventory);
+}
+
+/* ====== LEVEL UP ====== */
+function showLevelUp(fromLv,toLv,gender,itemChoices){
+  const h=getHero(gender,toLv);
+  document.getElementById('lvup-from').textContent=`Lv.${fromLv} → Lv.${toLv}`;
+  document.getElementById('lu-hero').innerHTML=buildHeroSVG(gender,toLv,window._curEquipped||{});
+  document.getElementById('lvup-lv').textContent=`Lv. ${toLv}`;
+  document.getElementById('lvup-lv').style.color=h.lvc;
+  document.getElementById('lvup-title-name').textContent=h.title;
+  document.getElementById('lvup-title-name').style.color=h.lvc;
+  document.getElementById('lvup-card').style.borderColor=h.bc;
+  document.getElementById('lvup-card').style.boxShadow=`0 0 60px ${h.glow}`;
+  spawnParticles(h.xpc);
+  const ca=document.getElementById('item-choice-area');
+  const th=document.getElementById('lvup-tap-hint');
+  if(itemChoices&&itemChoices.length){
+    ca.style.display='block';th.style.display='none';
+    const cont=document.getElementById('item-choices');cont.innerHTML='';
+    itemChoices.forEach(item=>{
+      const rc=RARITY_COLOR[item.rarity]||'#9ca3af';
+      const btn=document.createElement('button');
+      const stars={common:1,uncommon:2,rare:3,epic:4,legendary:5}[item.rarity]||1;
+      btn.className='item-choice-btn';btn.style.setProperty('--ic',rc);
+      btn.innerHTML=`<div class="icb-art">${buildItemSVG(item)}</div><div class="icb-info"><div class="icb-name">${item.name}</div><div class="icb-meta"><span class="icb-slot">${SLOT_LABEL[item.slot]}</span><span class="icb-rar" style="color:${rc}">${item.rarity.toUpperCase()}</span></div><div class="icb-stars" style="color:${rc}">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</div></div>`;
+      btn.onclick=()=>pickLevelUpItem(item.id);
+      cont.appendChild(btn);
+    });
+  }else{ca.style.display='none';th.style.display='block';}
+  document.getElementById('lvup-overlay').classList.add('show');
+}
+async function pickLevelUpItem(itemId){
+  await fetch('/api/equip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:player.id,item_id:itemId})});
+  closeLvup();
+  const [cr,sr]=await Promise.all([fetch(`/api/character/${player.id}`),fetch(`/api/stats/${player.id}`)]);
+  const c=await cr.json(),s=await sr.json();
+  updateCharDisplay(c.equipped,s.level,player.gender||'male',s.xp_in_level,s.xp_to_next);
+  updateInvDisplay(c.inventory);
+  const got=c.inventory.find(i=>i.id===itemId);
+  if(got)toast(`✨ ${got.name} を装備した！`);
+  document.getElementById('tap-ov').classList.add('on');
+}
+function closeLvup(){
+  document.getElementById('lvup-overlay').classList.remove('show');
+  document.getElementById('lvup-bg').innerHTML='';
+  document.getElementById('item-choice-area').style.display='none';
+}
+function spawnParticles(color){
+  const bg=document.getElementById('lvup-bg');bg.innerHTML='';
+  const cx=window.innerWidth/2,cy=window.innerHeight/2;
+  const cols=[color,'#f59e0b','#ffffff','#fde68a','#c084fc'];
+  for(let i=0;i<70;i++){
+    const d=document.createElement('div');d.className='particle';
+    const a=Math.random()*Math.PI*2,r=100+Math.random()*250;
+    d.style.cssText=`left:${cx}px;top:${cy}px;background:${cols[i%cols.length]};width:${4+Math.random()*8}px;height:${4+Math.random()*8}px;--tx:${Math.cos(a)*r}px;--ty:${Math.sin(a)*r}px;animation-delay:${Math.random()*.4}s;animation-duration:${1.2+Math.random()*1}s`;
+    bg.appendChild(d);
+  }
+}
+document.getElementById('lvup-overlay').addEventListener('click',e=>{
+  if(document.getElementById('item-choice-area').style.display==='none'){
+    closeLvup();document.getElementById('tap-ov').classList.add('on');
+  }
+});
+
+/* ====== MONSTER UI ====== */
+function setMonster(q){
+  currentMonster=pickMonster(q.grade);
+  const el=document.getElementById('mc-emoji');
+  el.className='mc-emoji';el.textContent=currentMonster.emoji;
+  document.getElementById('mc-name').textContent=currentMonster.name;
+  document.getElementById('monster-card').style.setProperty('--m-glow',currentMonster.glow+'60');
+  document.getElementById('mc-grade').textContent=`中${q.grade}年の言葉で攻撃してくる！`;
+  document.getElementById('mc-alert').textContent=`「${q.type==='phrase'?'熟語':'英単語'}」の意味を答えて倒せ！`;
+  // HP bar full
+  document.getElementById('mc-hp-fill').style.width='100%';
+  document.getElementById('mc-hp-txt').textContent='HP ████████';
+  document.getElementById('mc-tag').textContent='⚔️ BATTLE!';
+}
+
+function animateMonsterHit(){
+  return new Promise(resolve=>{
+    const el=document.getElementById('mc-emoji');
+    const card=document.getElementById('monster-card');
+    el.className='mc-emoji anim-hit';
+    card.classList.add('flash-ok');
+    // damage text
+    const dmg=document.createElement('div');
+    dmg.className='dmg-txt';dmg.textContent='⚡CRITICAL!';
+    dmg.style.color='#fbbf24';
+    card.style.position='relative';
+    card.appendChild(dmg);
+    // HP decrease
+    const fills=['████████','███████ ','██████  ','█████   ','████    ','███     ','██      ','█       ','        '];
+    const pct=Math.max(0,100-Math.floor(Math.random()*40+30));
+    document.getElementById('mc-hp-fill').style.width=pct+'%';
+    document.getElementById('mc-hp-txt').textContent='HP '+fills[Math.floor((100-pct)/13)];
+    setTimeout(()=>{
+      el.classList.remove('anim-hit');card.classList.remove('flash-ok');
+      dmg.remove();
+      if(pct<=0){
+        el.className='mc-emoji anim-dead';
+        document.getElementById('mc-tag').textContent='💥 DEFEATED!';
+        document.getElementById('mc-alert').textContent='やった！モンスターを倒した！';
+      }
+      resolve();
+    },500);
+  });
+}
+
+function animateMonsterMiss(){
+  const el=document.getElementById('mc-emoji');
+  const card=document.getElementById('monster-card');
+  el.className='mc-emoji anim-miss';
+  card.classList.add('flash-ng');
+  const dmg=document.createElement('div');
+  dmg.className='dmg-txt';dmg.textContent='MISS…';
+  dmg.style.color='#94a3b8';dmg.style.fontSize='1.1rem';
+  card.appendChild(dmg);
+  setTimeout(()=>{
+    el.classList.remove('anim-miss');card.classList.remove('flash-ng');
+    dmg.remove();
+  },450);
+}
+
+/* ====== PLAYERS ====== */
+let _pwTarget=null;
+async function loadPlayers(){
+  const res=await fetch('/api/players');const players=await res.json();
+  const el=document.getElementById('player-list');el.innerHTML='';
+  const masters=players.filter(p=>p.is_master);
+  const regulars=players.filter(p=>!p.is_master);
+  if(!regulars.length){
+    el.innerHTML='<p style="grid-column:1/-1;color:var(--sub);font-size:.83rem">まだ冒険者がいません</p>';
+  }
+  regulars.forEach(p=>{
+    const btn=document.createElement('button');btn.className='player-btn';
+    const rate=p.correct_rate!=null?p.correct_rate+'%':'--';
+    btn.innerHTML=`<span class="pg">${p.gender==='female'?'🪄':'⚔️'}</span><span class="pn">${p.name}</span><span class="plv">Lv.${p.level}</span><span class="prt">正解率 ${rate}</span>`;
+    btn.onclick=()=>showPwModal(p);el.appendChild(btn);
+  });
+  // マスターは最下部の専用エリアに表示
+  const mbs=document.getElementById('master-btn-section');
+  mbs.innerHTML='';
+  if(masters.length){
+    mbs.style.display='block';
+    const p=masters[0];
+    const btn=document.createElement('button');btn.className='player-btn is-master';
+    btn.style.width='100%';
+    btn.innerHTML=`<span class="pg">👑</span><span class="pn">${p.name}</span><span class="plv">ギルドマスター</span>`;
+    btn.onclick=()=>showPwModal(p);mbs.appendChild(btn);
+  }else{mbs.style.display='none';}
+  const ms=document.getElementById('master-create-section');
+  if(ms)ms.style.display=masters.length?'none':'block';
+}
+function showPwModal(p){
+  _pwTarget=p;
+  const isMaster=p.is_master;
+  document.getElementById('pw-player-name').textContent=`${isMaster?'👑':'⚔️'} ${p.name} でログイン`;
+  const inp=document.getElementById('pw-input');
+  inp.value='';inp.maxLength=isMaster?6:4;
+  inp.placeholder=isMaster?'パスワード（6文字）':'数字4桁';
+  if(!isMaster)inp.setAttribute('inputmode','numeric');
+  else inp.removeAttribute('inputmode');
+  document.getElementById('pw-err').textContent='';
+  document.getElementById('pw-overlay').classList.add('show');
+  setTimeout(()=>inp.focus(),100);
+}
+function closePwModal(){
+  document.getElementById('pw-overlay').classList.remove('show');
+  _pwTarget=null;
+}
+async function submitLogin(){
+  if(!_pwTarget)return;
+  const password=document.getElementById('pw-input').value;
+  const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:_pwTarget.name,password})});
+  const d=await res.json();
+  if(d.error){document.getElementById('pw-err').textContent='⚠ '+d.error;return;}
+  closePwModal();player=d;
+  if(d.is_master){await loadMasterScreen();showScreen('screen-master');}
+  else{await loadMode();showScreen('screen-mode');}
+}
+async function createPlayer(){
+  const nameEl=document.getElementById('new-name');
+  const passEl=document.getElementById('new-pass');
+  const name=nameEl.value.trim();
+  const password=passEl.value.trim();
+  if(!name){toast('名前を入力してください');return;}
+  if(!/^\d{4}$/.test(password)){toast('パスワードは数字4桁で入力してください');return;}
+  const res=await fetch('/api/players',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,gender:currentGender,password})});
+  const d=await res.json();if(d.error){toast('⚠ '+d.error);return;}
+  nameEl.value='';passEl.value='';await loadPlayers();toast('⚔️ '+name+' 誕生！');
+}
+
+/* ====== HOME ====== */
+async function loadMode(){
+  const [sr,cr]=await Promise.all([fetch(`/api/stats/${player.id}`),fetch(`/api/character/${player.id}`)]);
+  const s=await sr.json(),c=await cr.json();
+  lastLevel=s.level;
+  updateCharDisplay(c.equipped,s.level,player.gender||'male',s.xp_in_level,s.xp_to_next);
+  updateInvDisplay(c.inventory);
+  document.getElementById('stat-box').innerHTML=`
+    <div class="sbox"><div class="sv">${s.level}</div><div class="sl">レベル</div></div>
+    <div class="sbox"><div class="sv">${s.xp}</div><div class="sl">総XP</div></div>
+    <div class="sbox"><div class="sv">${s.unlock_count}<span style="font-size:.7rem;color:var(--sub)">/${s.total}</span></div><div class="sl">解放済み語</div></div>`;
+  document.getElementById('pb-main').style.width=s.pct+'%';
+  document.getElementById('pb-hint').textContent=`学習済み ${s.pct}%  ／  次のLvまで XP ${s.xp_to_next}`;
+}
+async function gotoHome(){showScreen('screen-mode');await loadMode();}
+
+/* ====== QUIZ ====== */
+async function startQuiz(){
+  const res=await fetch('/api/session/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:player.id})});
+  const d=await res.json();if(d.error){toast('⚠ '+d.error);return;}
+  questions=d.questions;qIdx=0;results=[];sessionCorrect=0;sessionTotal=questions.length;
+  lastLevel=d.stats.level;
+  updateXpMini(d.stats.xp_in_level,d.stats.xp_to_next);
+  showScreen('screen-quiz');showQ();
+}
+function updateXpMini(inLv,toNext){
+  const pct=Math.round(inLv/(inLv+toNext)*100);
+  document.getElementById('xp-mini-f').style.width=pct+'%';
+  document.getElementById('quiz-lv').textContent=`Lv.${lastLevel} XP:${inLv}/${inLv+toNext}`;
+}
+function showQ(){
+  answered=false;clearOv();
+  const q=questions[qIdx],total=questions.length;
+  document.getElementById('qpb-f').style.width=(qIdx/total*100)+'%';
+  document.getElementById('qpb-c').textContent=`${qIdx+1} / ${total}`;
+  setMonster(q);
+  document.getElementById('qword').textContent=q.english;
+  document.getElementById('qphonetic').textContent=q.phonetic||'';
+  document.getElementById('qgrade').textContent=`中${q.grade}年`;
+  const tag=document.getElementById('qtag');
+  tag.textContent=q.type==='phrase'?'熟語':'単語';
+  tag.className='qtag '+(q.type==='phrase'?'qtag-phrase':'qtag-word');
+  document.getElementById('qstars').innerHTML=[0,1,2].map(i=>`<span class="qstar">${i<q.correct_count?'⭐':'☆'}</span>`).join('');
+  const el=document.getElementById('choices');el.innerHTML='';
+  ['Ａ','Ｂ','Ｃ','Ｄ'].forEach((L,i)=>{
+    if(!q.choices[i])return;
+    const btn=document.createElement('button');btn.className='cbtn';
+    btn.innerHTML=`<span class="cltr">${L}</span><span>${q.choices[i]}</span>`;
+    btn.dataset.val=q.choices[i];btn.onclick=()=>selectAns(q.choices[i],q);
+    el.appendChild(btn);
+  });
+  // 品詞バッジ
+  const pb=document.getElementById('pos-badge');
+  if(q.pos){pb.style.display='inline-flex';pb.style.setProperty('--pc',q.pos.color);pb.textContent=`${q.pos.emoji} ${q.pos.label}`;}
+  else pb.style.display='none';
+  document.getElementById('info-panel').classList.remove('show');
+  document.getElementById('ip').style.display='none';
+  document.getElementById('io').style.display='none';
+  document.getElementById('is').style.display='none';
+  document.getElementById('iph').style.display='none';
+  document.getElementById('fb').className='fb';
+  document.getElementById('fb').textContent='';
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('tap-hint').style.display='none';
+}
+
+async function selectAns(chosen,q){
+  if(answered)return;answered=true;
+  const isOk=chosen===q.japanese;
+  const res=await fetch('/api/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:player.id,word_id:q.id,correct:isOk})});
+  const d=await res.json();
+
+  document.querySelectorAll('.cbtn').forEach(btn=>{
+    btn.disabled=true;
+    if(btn.dataset.val===q.japanese)btn.classList.add('rev-ok');
+    else if(btn.dataset.val===chosen&&!isOk)btn.classList.add('cho-ng');
+  });
+
+  if(isOk)animateMonsterHit();else animateMonsterMiss();
+
+  const fb=document.getElementById('fb');
+  fb.className='fb '+(isOk?'ok':'ng');
+  fb.textContent=isOk?`✅ 正解！ +1XP → 総XP:${d.xp}`:`❌ 不正解… 正解「${q.japanese}」`;
+  updateXpMini(d.xp_in_level,d.xp_to_next);
+
+  // 正解音声を自動再生
+  speak(q.english);
+
+  const hasP=!!q.phonetic,hasO=q.other_meanings?.length,hasS=q.similar?.length,hasPh=q.phrases?.length;
+  if(hasP||hasO||hasS||hasPh){
+    document.getElementById('info-panel').classList.add('show');
+    if(hasP){document.getElementById('ip').style.display='flex';document.getElementById('ip-t').textContent=q.phonetic;}
+    if(hasO){document.getElementById('io').style.display='flex';document.getElementById('io-t').textContent=q.other_meanings.join('　/　');}
+    if(hasS){document.getElementById('is').style.display='flex';document.getElementById('is-c').innerHTML=q.similar.map(s=>`<span class="schip">${s}</span>`).join('');}
+    if(hasPh){
+      document.getElementById('iph').style.display='flex';
+      document.getElementById('iph-c').innerHTML=q.phrases.map(p=>
+        `<div class="phrase-item"><span class="phrase-en">${p.en}</span><span class="phrase-ja">${p.ja}</span><button class="phrase-spk" onclick="speak('${p.en.replace(/'/g,"")}')">🔊</button></div>`
+      ).join('');
+    }
+  }
+
+  results.push({q,isOk});q.correct_count=(q.correct_count||0)+(isOk?1:0);
+  document.getElementById('next-btn').style.display='flex';
+  document.getElementById('tap-hint').style.display='block';
+
+  if(d.level_up&&d.level>lastLevel){
+    const prev=lastLevel;lastLevel=d.level;
+    setTimeout(()=>showLevelUp(prev,d.level,player.gender||'male',d.level_up_items||[]),600);
+  }else{
+    lastLevel=d.level;
+    document.getElementById('tap-ov').classList.add('on');
+  }
+}
+
+function nextQ(){
+  if(document.getElementById('lvup-overlay').classList.contains('show'))return;
+  clearOv();qIdx++;
+  if(qIdx>=questions.length)showResult();else showQ();
+}
+
+function showResult(){
+  const ok=results.filter(r=>r.isOk).length;
+  document.getElementById('res-sc').textContent=ok;
+  document.getElementById('res-of').textContent=` / ${results.length}`;
+  document.getElementById('res-msg').textContent=
+    ok===results.length?'🎉 全問正解！すごい！':ok>=results.length*.8?'👍 よくできました！':ok>=results.length*.5?'💪 もう少し！':'📖 また練習しよう';
+  document.getElementById('res-list').innerHTML=results.map(r=>
+    `<div class="ri"><span class="re">${r.q.english}</span><span class="rj">${r.q.japanese}</span><span class="rm">${r.isOk?'⭕':'❌'}</span></div>`
+  ).join('');
+  showScreen('screen-result');
+}
+
+function confirmQuit(){if(confirm('クエストを退却しますか？')){gotoHome();}}
+
+/* ====== MASTER ====== */
+async function loadMasterScreen(){
+  const res=await fetch('/api/master/all');const members=await res.json();
+  const list=document.getElementById('master-member-list');list.innerHTML='';
+  if(!members.length){list.innerHTML='<p style="color:var(--sub);font-size:.85rem;padding:8px 0">まだ冒険者がいません</p>';return;}
+  members.sort((a,b)=>b.level-a.level);
+  members.forEach(m=>{
+    const rate=m.correct_rate!=null?m.correct_rate+'%':'--';
+    const div=document.createElement('div');div.className='master-row';
+    div.innerHTML=`<span>${m.gender==='female'?'🪄':'⚔️'}</span><span class="mr-name">${m.name}</span><span class="mr-lv">Lv.${m.level}</span><span class="mr-rate">正解率 ${rate}</span>`;
+    list.appendChild(div);
+  });
+}
+async function downloadAllData(){
+  const res=await fetch('/api/master/all');const data=await res.json();
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  a.download=`guild_data_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();URL.revokeObjectURL(url);
+}
+async function createMaster(){
+  const passEl=document.getElementById('master-pass');
+  const password=passEl.value.trim();
+  if(password.length!==6){toast('パスワードは6文字で入力してください');return;}
+  const res=await fetch('/api/master/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
+  const d=await res.json();if(d.error){toast('⚠ '+d.error);return;}
+  passEl.value='';await loadPlayers();toast('👑 ギルドマスター誕生！');
+}
+async function downloadBackup(){if(!player){toast('冒険者を選んでください');return;}window.location.href=`/api/backup/${player.id}`;}
+async function restoreBackup(){
+  const file=document.getElementById('restore-file').files[0];
+  if(!file){toast('ファイルを選択してください');return;}
+  const fd=new FormData();fd.append('file',file);
+  const res=await fetch('/api/restore',{method:'POST',body:fd});
+  const d=await res.json();if(d.error){toast('⚠ '+d.error);return;}
+  toast('✅ '+d.message);await loadPlayers();
+}
+
+function showChangePw(){
+  document.getElementById('chpw-new').value='';
+  document.getElementById('chpw-confirm').value='';
+  document.getElementById('chpw-err').textContent='';
+  document.getElementById('chpw-overlay').classList.add('show');
+  setTimeout(()=>document.getElementById('chpw-new').focus(),100);
+}
+function closeChangePw(){
+  document.getElementById('chpw-overlay').classList.remove('show');
+}
+async function submitChangePw(){
+  const np=document.getElementById('chpw-new').value;
+  const cp=document.getElementById('chpw-confirm').value;
+  const err=document.getElementById('chpw-err');
+  if(!/^\d{4}$/.test(np)){err.textContent='⚠ 数字4桁で入力してください';return;}
+  if(np!==cp){err.textContent='⚠ パスワードが一致しません';return;}
+  const res=await fetch(`/api/players/${player.id}/password`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:np})});
+  const d=await res.json();
+  if(d.error){err.textContent='⚠ '+d.error;return;}
+  closeChangePw();toast('🔑 パスワードを変更しました');
+}
+document.getElementById('chpw-new').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('chpw-confirm').focus();});
+document.getElementById('chpw-confirm').addEventListener('keydown',e=>{if(e.key==='Enter')submitChangePw();});
+
+document.getElementById('new-name').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('new-pass').focus();});
+document.getElementById('new-pass').addEventListener('keydown',e=>{if(e.key==='Enter')createPlayer();});
+document.getElementById('pw-input').addEventListener('keydown',e=>{if(e.key==='Enter')submitLogin();});
+loadPlayers();
+// 発音トグルの初期状態を反映
+(()=>{const b=document.getElementById('spk-toggle');if(b){b.textContent=_speakOn?'🔊 発音 ON':'🔇 発音 OFF';b.style.opacity=_speakOn?'1':'.5';}})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+data/
+__pycache__/
+*.tar
+*.tar.gz
+.env
+docker-compose.nas.yml
+docker-compose.resource.yml
