@@ -11,7 +11,7 @@ import io
 
 app = Flask(__name__)
 DB_PATH = "/data/quiz.db"
-VERSION = "2026.07.01"
+VERSION = "2026.07.01b"
 
 POOL_INITIAL   = 40
 POOL_PER_XP    = 3
